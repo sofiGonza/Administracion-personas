@@ -1,0 +1,14 @@
+# Dependencias y secretos: nunca subir
+node_modules/
+.env
+*.log
+
+# Sistema operativo / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Trabajo interno (no forma parte del entregable)
+staging/
+_build/
