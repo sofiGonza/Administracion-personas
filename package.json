@@ -1,7 +1,7 @@
 {
-  "name": "administracion-personas-srv-gestion",
+  "name": "administracion-personas-srv-autenticacion",
   "version": "1.0.0",
-  "description": "Microservicio de gestion de personal: personas, telefonos, redes sociales y perfiles sociales (esquema personal_management en Supabase/PostgreSQL)",
+  "description": "Microservicio de autenticacion: registro con verificacion por correo (EmailJS), inicio de sesion con correo, Google y Facebook (OAuth 2.0), y emision del JWT",
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
@@ -9,11 +9,12 @@
   },
   "license": "ISC",
   "dependencies": {
+    "@emailjs/nodejs": "^4.0.1",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
     "express": "^4.19.2",
     "jsonwebtoken": "^9.0.2",
-    "postgres": "^3.4.5"
+    "postgres": "^3.4.9"
   },
   "devDependencies": {
     "nodemon": "^3.1.4"

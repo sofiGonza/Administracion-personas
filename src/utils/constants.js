@@ -1,18 +1,19 @@
-// Constantes generales reutilizables en toda la aplicacion.
-// Centralizar estos valores evita "numeros magicos" sueltos en el codigo.
+// Constantes generales del servicio de autenticacion.
 
-// Tipos de telefono permitidos (regla de negocio)
-const TIPOS_TELEFONO = ['Celular', 'Fijo', 'Trabajo', 'Otros'];
-
-// Longitudes maximas (coinciden con las columnas del esquema personal_management)
 const LIMITES = {
-  TEXTO_CORTO: 45,   // nombres, apellidos, ciudad
-  URL: 255,          // url de red social / perfil (se amplio desde VARCHAR(45))
-  TELEFONO: 20,      // numero_telefono VARCHAR(20)
-  CORREO: 120
+  CORREO: 120,
+  NOMBRE: 100
 };
 
-// Regla de telefono: entre 7 y 15 digitos, admitiendo un + inicial
-const PATRON_TELEFONO = /^\+?\d{7,15}$/;
+// Vencimientos (numeral 4.1 y 4.2)
+const VENCIMIENTOS = {
+  CODIGO_MINUTOS: 15,        // codigo de verificacion: maximo 15 minutos
+  ENLACE_HORAS: 24,          // enlace de verificacion: maximo 24 horas
+  CODIGO_OAUTH_MINUTOS: 5,   // codigo de un solo uso del callback: maximo 5 minutos
+  STATE_MINUTOS: 10          // state de OAuth
+};
 
-module.exports = { TIPOS_TELEFONO, LIMITES, PATRON_TELEFONO };
+// Maximo de intentos para digitar un codigo de verificacion
+const MAX_INTENTOS_CODIGO = 5;
+
+module.exports = { LIMITES, VENCIMIENTOS, MAX_INTENTOS_CODIGO };

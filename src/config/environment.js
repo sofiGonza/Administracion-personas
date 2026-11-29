@@ -1,22 +1,37 @@
 // Carga las variables de entorno definidas en el archivo .env y las expone de forma
-// centralizada para el resto de la aplicacion. Los valores por defecto permiten
-// ejecutar el servicio en local sin completar todas las variables.
+// centralizada. TODOS los secretos (claves OAuth, EmailJS, JWT) llegan solo por aqui:
+// jamas en el codigo ni en el repositorio (numeral 8.1).
 require('dotenv').config();
 
 const environment = {
   db: {
-    // URL completa de conexion (Supabase, pooler). Admite el parametro pgbouncer=true
-    // para Vercel (modo transaction, puerto 6543).
     url: process.env.DATABASE_URL || '',
     ssl: (process.env.DB_SSL || 'true') === 'true'
   },
   server: {
-    // En la nube la plataforma inyecta PORT; en local se usa SERVER_PORT.
-    port: Number(process.env.PORT) || Number(process.env.SERVER_PORT) || 3000
+    port: Number(process.env.PORT) || Number(process.env.SERVER_PORT) || 3001
   },
   jwt: {
-    secret: process.env.JWT_SECRET || 'clave-de-desarrollo-cambiar'
+    secret: process.env.JWT_SECRET || 'clave-de-desarrollo-cambiar',
+    expiraSegundos: Number(process.env.JWT_EXPIRA_SEGUNDOS) || 28800
   },
+  emailjs: {
+    serviceId: process.env.EMAILJS_SERVICE_ID || '',
+    templateId: process.env.EMAILJS_TEMPLATE_ID || '',
+    publicKey: process.env.EMAILJS_PUBLIC_KEY || '',
+    privateKey: process.env.EMAILJS_PRIVATE_KEY || ''
+  },
+  google: {
+    clientId: process.env.GOOGLE_CLIENT_ID || '',
+    clientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
+    redirectUri: process.env.GOOGLE_REDIRECT_URI || 'http://localhost:3001/api/auth/google/callback'
+  },
+  facebook: {
+    clientId: process.env.FACEBOOK_CLIENT_ID || '',
+    clientSecret: process.env.FACEBOOK_CLIENT_SECRET || '',
+    redirectUri: process.env.FACEBOOK_REDIRECT_URI || 'http://localhost:3001/api/auth/facebook/callback'
+  },
+  appRedirectUrl: process.env.APP_REDIRECT_URL || 'http://localhost:3001/api/auth/oauth/resultado',
   cors: {
     origin: (process.env.CORS_ORIGIN || 'http://localhost:5500,http://localhost:8000')
       .split(',')

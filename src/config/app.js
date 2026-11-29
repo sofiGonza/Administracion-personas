@@ -1,5 +1,4 @@
-// Aplicacion Express del microservicio de gestion de personal.
-// Organizacion por capas: rutas -> middleware -> controladores -> services -> modelos.
+// Aplicacion Express del microservicio de autenticacion.
 const express = require('express');
 const cors = require('cors');
 const environment = require('./environment');
@@ -14,7 +13,7 @@ app.use(express.json());
 
 // Confirma que el servicio esta activo (lo exige el numeral 9.2)
 app.get('/', (req, res) => {
-  res.json({ servicio: 'srv-gestion', mensaje: 'Microservicio de gestion de personal funcionando correctamente' });
+  res.json({ servicio: 'srv-autenticacion', mensaje: 'Microservicio de autenticacion funcionando correctamente' });
 });
 
 app.use('/api', rutas);
