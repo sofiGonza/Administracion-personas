@@ -35,8 +35,8 @@ Backend en **Node.js + Express** con arquitectura de **microservicios** para adm
 
 | Microservicio | Rama | Plataforma (puedes combinarlas) | Dirección pública (ejemplo) | Puerto local |
 |---|---|---|---|---|
-| Autenticación | `srv-autenticacion` | Render (Web Service) o Vercel | https://administracion-personas-auth.onrender.com | 3001 |
-| Gestión de personal | `srv-gestion` | Render (Web Service) o Vercel | https://administracion-personas-gestion.onrender.com | 3000 |
+| Autenticación | `srv-autenticacion` | Render (Web Service) o Vercel | https://administracion-personas.onrender.com| 3001 |
+| Gestión de personal | `srv-gestion` | Render (Web Service) o Vercel | https://administracion-personas-1.onrender.com | 3000 |
 | Reportes | `srv-reportes` | Render (Web Service) o Vercel | https://administracion-personas-reportes.onrender.com | 3002 |
 
 > ⚠️ **Completa esta tabla con las direcciones reales de TUS despliegues antes de entregar.** La rama `main` no se despliega: contiene documentación, scripts SQL y evidencias.
