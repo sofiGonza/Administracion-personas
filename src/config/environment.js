@@ -31,7 +31,7 @@ const environment = {
   authPublicUrl: (process.env.AUTH_PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || 'http://localhost:3001').replace(/\/+$/, ''),
   appRedirectUrl: process.env.APP_REDIRECT_URL || 'http://localhost:3001/api/auth/oauth/resultado',
   cors: {
-    origin: (process.env.CORS_ORIGIN || 'http://localhost:5500,http://localhost:8000')
+    origin: (process.env.CORS_ORIGIN || 'http://localhost:5500,http://localhost:8000,http://localhost:8081,http://localhost:19006,https://administracion-personas-frontend.onrender.com')
       .split(',')
       .map(origen => origen.trim())
   }
