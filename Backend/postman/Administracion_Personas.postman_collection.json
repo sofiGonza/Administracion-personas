@@ -5,8 +5,8 @@
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "base_auth", "value": "https://TU-SERVICIO-AUTENTICACION" },
-    { "key": "base_gestion", "value": "https://TU-SERVICIO-GESTION" },
+    { "key": "base_auth", "value": "https://administracion-personas.onrender.com" },
+    { "key": "base_gestion", "value": " https://administracion-personas-1.onrender.com" },
     { "key": "base_reportes", "value": "https://TU-SERVICIO-REPORTES" },
     { "key": "token", "value": "" },
     { "key": "correo", "value": "cuenta.prueba@ejemplo.com" },
