@@ -349,15 +349,15 @@ El frontend es una app **Expo / React Native Web**. Se publica como sitio estát
 
 La URL esperada es `https://administracion-personas-frontend.onrender.com`. Si Render asigna otra, úsala en el paso de CORS.
 
-### CORS obligatorio en los tres servicios
+### CORS en los tres servicios
 
-El navegador bloquea las peticiones si el origen del frontend no está permitido. En **Environment** de `administracion-personas`, `administracion-personas-1` y `administracion-personas-reportes` agrega:
+El navegador bloquea las peticiones si el origen del frontend no está permitido. El código de los tres servicios ya incluye por defecto estos orígenes:
 
 ```
-CORS_ORIGIN=http://localhost:5500,http://localhost:8000,http://localhost:8081,http://localhost:19006,https://administracion-personas-frontend.onrender.com
+http://localhost:5500,http://localhost:8000,http://localhost:8081,http://localhost:19006,https://administracion-personas-frontend.onrender.com
 ```
 
-Guarda y espera el redeploy de cada servicio. Para una demo se puede usar `CORS_ORIGIN=*`, pero lo recomendable es limitarlo a los orígenes reales.
+Si publicás el frontend con otro dominio (Vercel, Netlify, dominio propio o un nombre distinto en Render), actualiza `CORS_ORIGIN` en **Environment** de `administracion-personas`, `administracion-personas-1` y `administracion-personas-reportes`, guarda y espera el redeploy. Para una demo se puede usar `CORS_ORIGIN=*`, pero lo recomendable es limitarlo a los orígenes reales.
 
 ### Alternativas
 

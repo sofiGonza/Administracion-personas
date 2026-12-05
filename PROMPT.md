@@ -113,7 +113,7 @@ El frontend se publica como **sitio estático** en Render:
 - **Publish Directory:** `dist`
 - **Rewrite:** `/*` → `/index.html` (acción Rewrite)
 
-En desarrollo, `expo start` usa `Frontend/.env` con las URLs locales. En producción, `src/config.js` usa automáticamente las URLs de Render. Después de publicar, se debe agregar la URL del sitio a `CORS_ORIGIN` de los tres microservicios; la guía completa está en `Frontend/DEPLOY.md`.
+En desarrollo, `expo start` usa `Frontend/.env` con las URLs locales. En producción, `src/config.js` usa automáticamente las URLs de Render. El código de los tres microservicios ya permite por defecto el dominio `https://administracion-personas-frontend.onrender.com` y los puertos web locales; si se publica en otro dominio, se ajusta `CORS_ORIGIN`. La guía completa está en `Frontend/DEPLOY.md`.
 
 ## 6. Notas
 

@@ -43,17 +43,23 @@ servicios, en `Frontend/src/config.js`.
 ## CORS en los tres microservicios
 
 El navegador exige que autenticación, gestión y reportes permitan el origen del
-frontend. En el panel de Render, entra a **Environment** de cada uno de estos
-servicios:
+frontend. El código de los tres servicios ya incluye por defecto estos orígenes:
+
+```
+http://localhost:5500,http://localhost:8000,http://localhost:8081,http://localhost:19006,https://administracion-personas-frontend.onrender.com
+```
+
+Por eso, si usás el nombre de sitio indicado arriba, **no hace falta configurar
+nada** en el panel de Render. Si publicás el frontend en otro dominio (Vercel,
+Netlify, un dominio propio o un nombre distinto en Render), entra a **Environment**
+de cada uno de estos servicios y actualiza `CORS_ORIGIN`:
 
 - `administracion-personas` (autenticación)
 - `administracion-personas-1` (gestión)
 - `administracion-personas-reportes` (reportes)
 
-Agrega o actualiza:
-
 ```
-CORS_ORIGIN=http://localhost:5500,http://localhost:8000,http://localhost:8081,http://localhost:19006,https://administracion-personas-frontend.onrender.com
+CORS_ORIGIN=http://localhost:5500,http://localhost:8000,http://localhost:8081,http://localhost:19006,https://TU-DOMINIO-DEL-FRONTEND
 ```
 
 Guarda cada servicio y espera el redeploy. Para una demo rápida también se puede
