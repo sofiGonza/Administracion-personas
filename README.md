@@ -1,6 +1,6 @@
 # Administración Personas — Backend de microservicios
 
-Backend en **Node.js + Express** con arquitectura de **microservicios** para administrar la información de personal (personas, teléfonos, redes sociales y perfiles sociales), con **autenticación** por correo verificado (EmailJS), **OAuth 2.0** con Google y **reportes en PDF**. Los datos viven en **PostgreSQL (Supabase)**, separados en dos esquemas, y los servicios están desplegados en **Render** y listos para consumirse desde una app **React Native**. El ingreso con Facebook se retiró: el único proveedor social es Google.
+Backend en **Node.js + Express** con arquitectura de **microservicios** para administrar la información de personal (personas, teléfonos, redes sociales y perfiles sociales), con **autenticación** por correo verificado (EmailJS), **OAuth 2.0** con Google y **reportes en PDF**. Los datos viven en **PostgreSQL (Supabase)**, separados en dos esquemas. Los tres servicios están desplegados en **Render** y el frontend **Expo / React Native Web** se publica como sitio estático en Render. El ingreso con Facebook se retiró: el único proveedor social es Google.
 
 ## Contenido
 
@@ -17,6 +17,7 @@ Backend en **Node.js + Express** con arquitectura de **microservicios** para adm
 - [Patrones de diseño](#tabla-de-patrones-de-diseño)
 - [Scripts SQL](#scripts-sql)
 - [Despliegue paso a paso](#despliegue-paso-a-paso)
+- [Despliegue del frontend](#despliegue-del-frontend-expo-web)
 - [Colección Postman](#colección-postman)
 - [Evidencias](#evidencias)
 - [Verificación realizada](#verificación-realizada)
@@ -61,7 +62,7 @@ Backend en **Node.js + Express** con arquitectura de **microservicios** para adm
 | `srv-gestion` | ✅ Funcional | CRUD de personas, teléfonos, redes y perfiles; validaciones y borrado lógico |
 | `srv-reportes` | ✅ Funcional | PDF generado desde los datos de gestión; 401 sin token |
 | Base de datos (Supabase) | ✅ Actualizada | Esquemas, restricciones y datos de ejemplo sincronizados |
-| Frontend (Expo) | ✅ Ajustado | Facebook retirado, tipo de teléfono `Otro` y consumo de las tres APIs |
+| Frontend (Expo) | ✅ Desplegable | Facebook retirado, tipo de teléfono `Otro`, consumo de las tres APIs y build web listo para Render/Vercel/Netlify |
 | Documentación y evidencias | ✅ Completa | README, `PROMPT.md`, SQL, Postman y capturas |
 
 Última verificación: **2026-12-05**, en local y contra los tres servicios desplegados en Render. Detalle en [Verificación realizada](#verificación-realizada).
@@ -75,20 +76,21 @@ Backend en **Node.js + Express** con arquitectura de **microservicios** para adm
 - Reportes en PDF con `pdfkit`: el servicio pide los datos a gestión por HTTPS reenviando el JWT, arma el documento en memoria y lo entrega con `Content-Type: application/pdf`.
 - Base de datos Supabase alineada con el código: `UNIQUE(nombre)` en redes sociales, `CHECK` de tipos de teléfono y de proveedores OAuth.
 - Corrección de errores reales detectados en pruebas: IDs numéricos en perfiles sociales, duplicados de redes sociales, serialización de fechas, verificación por enlace y conteo de intentos.
-- Frontend: pantalla de login sin Facebook y catálogo de teléfonos con `Otro`.
-- Documentación: README, `PROMPT.md`, Postman con URLs reales, scripts SQL y capturas de evidencia.
+- Frontend: pantalla de login sin Facebook, catálogo de teléfonos con `Otro`, configuración de URLs locales/producción y build web estático (`npm run build:web`).
+- Documentación: README, `PROMPT.md`, `Frontend/DEPLOY.md`, Postman con URLs reales, scripts SQL y capturas de evidencia.
 
 El registro detallado de los prompts y del trabajo realizado está en **[`PROMPT.md`](PROMPT.md)**.
 
 ## Ramas, plataformas y direcciones
 
-| Microservicio | Rama | Plataforma | Dirección pública | Puerto local |
+| Componente | Rama | Plataforma | Dirección pública | Puerto local |
 |---|---|---|---|---|
 | Autenticación | `srv-autenticacion` | Render (Web Service) | https://administracion-personas.onrender.com | 3001 |
 | Gestión de personal | `srv-gestion` | Render (Web Service) | https://administracion-personas-1.onrender.com | 3000 |
 | Reportes | `srv-reportes` | Render (Web Service) | https://administracion-personas-reportes.onrender.com | 3002 |
+| Frontend web | `main` | Render (Static Site) | https://administracion-personas-frontend.onrender.com | 8081 (`expo start --web`) |
 
-> Si cambias de proveedor o de proyecto, actualiza esta tabla, los `.env` y las variables de la colección Postman. La rama `main` no se despliega: contiene documentación, scripts SQL, Postman, el frontend y evidencias.
+> Si cambias de proveedor o de proyecto, actualiza esta tabla, los `.env`, `Frontend/src/config.js` y las variables de la colección Postman. La rama `main` se despliega como **sitio estático del frontend** y además contiene documentación, scripts SQL, Postman y evidencias.
 
 Cada rama de servicio tiene su propio `package.json`, su `.env.example` y su comando `npm start`. Las ramas de servicio **no se fusionan** entre sí ni en `main`.
 
@@ -98,7 +100,10 @@ Cada rama de servicio tiene su propio `package.json`, su `.env.example` y su com
 main
 ├─ README.md                  Documentación general (este archivo)
 ├─ PROMPT.md                  Prompts y registro del trabajo realizado
-├─ Frontend/                  App Expo / React Native
+├─ Frontend/                  App Expo / React Native Web
+│  ├─ DEPLOY.md               Guía de despliegue del frontend
+│  ├─ vercel.json             Build y rewrite para Vercel
+│  └─ public/_redirects       Rewrite para Netlify
 ├─ docs/evidencias/           Capturas y PDF de ejemplo
 ├─ parametrization/           Scripts SQL de Supabase
 ├─ postman/                   Colección Postman
@@ -145,9 +150,17 @@ cd Frontend
 cp .env.example .env          # EXPO_PUBLIC_API_AUTH_URL, ..._GESTION_URL, ..._REPORTES_URL
 npm install
 npm start                     # Expo: tecla w (web), a (Android) o i (iOS)
+
+# Compilar el sitio web estático para publicarlo
+npm run build:web             # genera Frontend/dist
 ```
 
-La app lee las tres direcciones de `Frontend/src/config.js`. En local apuntan a `http://localhost:3000`, `:3001` y `:3002`; para probar contra Render cambia esas variables en `Frontend/.env`. El esquema `miapp://auth` está configurado en `app.json` para el regreso del OAuth.
+La app lee su configuración de `Frontend/src/config.js`:
+
+- **Desarrollo** (`expo start`): usa `Frontend/.env` y apunta a `http://localhost:3000`, `:3001` y `:3002`.
+- **Producción** (`npm run build:web` o EAS): usa automáticamente las URLs desplegadas de Render, sin depender del `.env` local.
+
+El esquema `miapp://auth` está configurado en `app.json` para el regreso del OAuth. La guía completa de publicación está en **[`Frontend/DEPLOY.md`](Frontend/DEPLOY.md)**.
 
 ## Variables de entorno (por rama de servicio)
 
@@ -317,6 +330,49 @@ Ejecútalos en el **SQL Editor** de Supabase. No se crean tablas en `public` (la
 - Render: modo session, puerto 5432 · Vercel: modo transaction, puerto 6543.
 - El plan gratuito pausa un proyecto tras una semana de inactividad: actívalo antes de la revisión.
 
+## Despliegue del frontend (Expo Web)
+
+El frontend es una app **Expo / React Native Web**. Se publica como sitio estático: se compila con `npm run build:web` y se sirve la carpeta `dist`. La guía detallada está en **[`Frontend/DEPLOY.md`](Frontend/DEPLOY.md)**.
+
+### Render Static Site (recomendado)
+
+1. **New → Static Site** y conecta el repositorio.
+2. Configura:
+   - **Name:** `administracion-personas-frontend`
+   - **Branch:** `main`
+   - **Root Directory:** `Frontend`
+   - **Build Command:** `npm ci && npm run build:web`
+   - **Publish Directory:** `dist`
+3. No hacen falta variables de entorno: el build de producción ya apunta a los tres servicios de Render. Si cambias de dominio, define `EXPO_PUBLIC_API_AUTH_URL_PROD`, `EXPO_PUBLIC_API_GESTION_URL_PROD` y `EXPO_PUBLIC_API_REPORTES_URL_PROD`, o edita `Frontend/src/config.js`.
+4. En **Redirects/Rewrites** agrega `/*` → `/index.html` con acción **Rewrite** (necesario para las rutas de Expo Router).
+5. Si el build falla por la versión de Node, define `NODE_VERSION=20.19.0`.
+
+La URL esperada es `https://administracion-personas-frontend.onrender.com`. Si Render asigna otra, úsala en el paso de CORS.
+
+### CORS obligatorio en los tres servicios
+
+El navegador bloquea las peticiones si el origen del frontend no está permitido. En **Environment** de `administracion-personas`, `administracion-personas-1` y `administracion-personas-reportes` agrega:
+
+```
+CORS_ORIGIN=http://localhost:5500,http://localhost:8000,http://localhost:8081,http://localhost:19006,https://administracion-personas-frontend.onrender.com
+```
+
+Guarda y espera el redeploy de cada servicio. Para una demo se puede usar `CORS_ORIGIN=*`, pero lo recomendable es limitarlo a los orígenes reales.
+
+### Alternativas
+
+- **Vercel:** Root Directory `Frontend`, Build `npm run build:web`, Output `dist`; `Frontend/vercel.json` ya incluye el rewrite.
+- **Netlify:** Base `Frontend`, Build `npm run build:web`, Publish `dist`; `Frontend/public/_redirects` ya contiene el rewrite.
+- En cualquier plataforma, agrega el dominio publicado a `CORS_ORIGIN` de los tres servicios.
+
+### Verificación del frontend publicado
+
+1. Abre la URL y confirma que carga el login.
+2. Ingresa con `prueba@administracion.com` / `Clave123`.
+3. Consulta personas, teléfonos y redes; crea un registro de prueba.
+4. Descarga el reporte PDF.
+5. Si hay error de CORS, revisa `CORS_ORIGIN`; si el PDF da 503, abre primero la URL de gestión y reintenta.
+
 ## Colección Postman
 
 En `postman/` de esta rama está la colección exportada (`Administracion_Personas.postman_collection.json`), con variables de colección ya apuntando a los despliegues (`base_auth`, `base_gestion`, `base_reportes`) y la variable `token`. Incluye casos correctos y de error (401, 400, 404, 409).
@@ -357,7 +413,9 @@ Facebook se eliminó del código, del frontend, de los scripts SQL y de la docum
 | `401 Token invalido` | `JWT_SECRET` distinto entre servicios | Usa la misma clave en autenticación, gestión y reportes |
 | `503 El servicio de gestion de personal no responde` | Reportes no encuentra gestión o el servicio está dormido | Configura `GESTION_URL`, abre primero la URL de gestión y reintenta |
 | `503 No fue posible enviar el correo` | Credenciales EmailJS o peticiones de servidor desactivadas | Revisa `EMAILJS_*` y **Account → Security** |
-| Error de CORS en la app | Origen no permitido | Agrega la URL de la app en `CORS_ORIGIN` |
+| Error de CORS en la app o en el frontend web | Origen no permitido | Agrega la URL de la app/sitio en `CORS_ORIGIN` de los tres servicios |
+| El sitio web carga pero las peticiones fallan | Faltó el rewrite o CORS | Agrega `/*` → `/index.html` (Rewrite) y revisa `CORS_ORIGIN` |
+| Build de Render falla por Node | Versión incompatible | Define `NODE_VERSION=20.19.0` en el sitio estático |
 | No conecta a Supabase | Se usó la conexión directa (IPv6) | Usa el pooler y `DB_SSL=true` |
 | Primer request tarda ~1 minuto | Plan gratuito de Render suspendido | Espera el arranque y vuelve a intentar |
 
@@ -367,3 +425,4 @@ Facebook se eliminó del código, del frontend, de los scripts SQL y de la docum
 - Sesión por encabezado `Authorization: Bearer <token>` (sin cookies).
 - Mismo formato de error en los tres servicios.
 - Direcciones configurables por variables de entorno; en la app usa un enlace profundo (ej. `miapp://auth`) como `APP_REDIRECT_URL` en la revisión.
+- La misma app corre en **web** (`expo start --web` / `npm run build:web`) y en Android/iOS. En web, el sitio debe permitir el origen en `CORS_ORIGIN` y el hosting necesita el rewrite a `index.html`.

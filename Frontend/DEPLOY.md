@@ -1,0 +1,102 @@
+# Cómo desplegar el frontend (Expo Web)
+
+La app es **Expo / React Native Web**. Para publicarla se genera un sitio estático
+con `npm run build:web`; la carpeta publicada es `dist`.
+
+El código ya queda preparado así:
+
+- En **desarrollo** (`expo start`) usa las URLs locales de `Frontend/.env`.
+- En **producción** (`npm run build:web`) usa automáticamente las URLs desplegadas
+  de Render, definidas en `src/config.js` (`URLS_DESPLEGADAS`).
+- Las rutas internas de Expo Router se resuelven en el navegador, por lo que el
+  hosting necesita la regla **rewrite** `/*` → `/index.html`.
+
+## Opción recomendada: Render Static Site
+
+1. En Render: **New → Static Site** y conecta el repositorio.
+2. Configura:
+   - **Name:** `administracion-personas-frontend`
+   - **Branch:** `main`
+   - **Root Directory:** `Frontend`
+   - **Build Command:** `npm ci && npm run build:web`
+   - **Publish Directory:** `dist`
+3. No hace falta definir variables de entorno: el build de producción ya apunta a
+   los tres servicios de Render. Si quieres cambiar el dominio sin editar código,
+   agrega `EXPO_PUBLIC_API_AUTH_URL_PROD`, `EXPO_PUBLIC_API_GESTION_URL_PROD` y
+   `EXPO_PUBLIC_API_REPORTES_URL_PROD`.
+4. Cuando termine el primer despliegue, abre **Redirects/Rewrites** del sitio y agrega:
+   - **Source Path:** `/*`
+   - **Destination Path:** `/index.html`
+   - **Action:** `Rewrite`
+5. (Opcional) En **Environment** define `NODE_VERSION=20.19.0` si Render usa una
+   versión de Node incompatible.
+
+La URL pública esperada es:
+
+```
+https://administracion-personas-frontend.onrender.com
+```
+
+Si Render asigna otro dominio, actualízalo en el paso de CORS y, si cambias los
+servicios, en `Frontend/src/config.js`.
+
+## CORS en los tres microservicios
+
+El navegador exige que autenticación, gestión y reportes permitan el origen del
+frontend. En el panel de Render, entra a **Environment** de cada uno de estos
+servicios:
+
+- `administracion-personas` (autenticación)
+- `administracion-personas-1` (gestión)
+- `administracion-personas-reportes` (reportes)
+
+Agrega o actualiza:
+
+```
+CORS_ORIGIN=http://localhost:5500,http://localhost:8000,http://localhost:8081,http://localhost:19006,https://administracion-personas-frontend.onrender.com
+```
+
+Guarda cada servicio y espera el redeploy. Para una demo rápida también se puede
+usar `CORS_ORIGIN=*`, pero lo recomendable es dejar solo los orígenes reales.
+
+> Sin este paso el sitio carga, pero el login y las consultas fallan con un error
+> de CORS en la consola del navegador.
+
+## Opción alternativa: Vercel
+
+1. **Add New → Project** e importa el repositorio.
+2. **Root Directory:** `Frontend`.
+3. Framework Preset: **Other**.
+4. Build Command: `npm run build:web`.
+5. Output Directory: `dist`.
+6. El archivo `Frontend/vercel.json` ya incluye la regla de rewrite a `index.html`.
+7. Agrega el dominio de Vercel a `CORS_ORIGIN` de los tres servicios, igual que en
+   la opción de Render.
+
+## Opción alternativa: Netlify
+
+1. **Add new site → Import an existing project**.
+2. Base directory: `Frontend`.
+3. Build command: `npm run build:web`.
+4. Publish directory: `dist`.
+5. El archivo `Frontend/public/_redirects` ya contiene `/* /index.html 200`.
+6. Agrega el dominio de Netlify a `CORS_ORIGIN` de los tres servicios.
+
+## Verificación después de desplegar
+
+1. Abre la URL del frontend y comprueba que carga la pantalla de login.
+2. Ingresa con `prueba@administracion.com` / `Clave123` (cuenta verificada).
+3. Verifica que el inicio muestre el resumen de personas.
+4. Entra a **Personas**, **Teléfonos** y **Redes**; crea o consulta un registro.
+5. Descarga el **reporte PDF** desde Inicio.
+6. Si algo falla, abre la consola del navegador:
+   - Error de CORS → revisa `CORS_ORIGIN` en los tres servicios.
+   - 401 → el token expiró; vuelve a iniciar sesión.
+   - 503 en el PDF → abre primero la URL de gestión y reintenta.
+
+## Nota sobre Google
+
+El botón **Continuar con Google** inicia el flujo OAuth del backend. Para que al
+terminar regrese a la app web, `APP_REDIRECT_URL` del servicio de autenticación
+debe apuntar al frontend y la app debe procesar el `codigo` de un solo uso. El
+ingreso con correo y contraseña funciona sin configuración adicional.

@@ -61,11 +61,15 @@ Este archivo deja constancia del objetivo, de las instrucciones que guiaron el t
 > - Pantalla de login sin Facebook.
 > - Catálogo de teléfonos con el tipo `Otro`.
 > - Consumo de las tres APIs mediante variables `EXPO_PUBLIC_*`.
+> - Configuración separada para desarrollo y producción en `src/config.js`: `expo start` usa las URLs locales y `npm run build:web` usa automáticamente las URLs desplegadas de Render.
+> - Build web estático (`npm run build:web`) y configuración de hosting en `Frontend/DEPLOY.md`, `vercel.json` y `public/_redirects`.
+> - Sitio estático listo para Render (Root Directory `Frontend`, build `npm ci && npm run build:web`, publish `dist`, rewrite `/*` → `/index.html`).
 >
 > **Documentación y evidencias:**
 >
-> - README ampliado con estado, estructura, inicio rápido, endpoints, patrones, despliegue, verificación y solución de problemas.
+> - README ampliado con estado, estructura, inicio rápido, endpoints, patrones, despliegue del backend y del frontend, verificación y solución de problemas.
 > - `PROMPT.md` con el objetivo y el registro del trabajo.
+> - `Frontend/DEPLOY.md` con los pasos de publicación y el ajuste de CORS.
 > - Colección Postman con URLs reales de Render y sin Facebook.
 > - Scripts SQL actualizados y capturas de evidencia en `docs/evidencias/`.
 >
@@ -92,11 +96,26 @@ node pruebas-integrales.js
 curl https://administracion-personas.onrender.com/
 curl https://administracion-personas-1.onrender.com/
 curl https://administracion-personas-reportes.onrender.com/
+
+# 4. Compilar el frontend web (genera Frontend/dist)
+cd Frontend
+npm run build:web
 ```
 
-Resultado esperado: `GET /` responde 200 en los tres servicios; las pruebas integrales terminan con **TODAS LAS PRUEBAS PASARON**; el reporte desplegado responde `200` con `application/pdf` usando un token válido y `401` sin token.
+Resultado esperado: `GET /` responde 200 en los tres servicios; las pruebas integrales terminan con **TODAS LAS PRUEBAS PASARON**; el reporte desplegado responde `200` con `application/pdf` usando un token válido y `401` sin token; el build web termina con `Exported: dist` y el bundle apunta a las URLs de Render.
 
-## 5. Notas
+## 5. Despliegue del frontend
+
+El frontend se publica como **sitio estático** en Render:
+
+- **Root Directory:** `Frontend`
+- **Build Command:** `npm ci && npm run build:web`
+- **Publish Directory:** `dist`
+- **Rewrite:** `/*` → `/index.html` (acción Rewrite)
+
+En desarrollo, `expo start` usa `Frontend/.env` con las URLs locales. En producción, `src/config.js` usa automáticamente las URLs de Render. Después de publicar, se debe agregar la URL del sitio a `CORS_ORIGIN` de los tres microservicios; la guía completa está en `Frontend/DEPLOY.md`.
+
+## 6. Notas
 
 - Las credenciales reales viven solo en los archivos `.env` locales y en el panel de Render; **no** se incluyen en el repositorio.
 - Los scripts temporales de prueba se eliminaron antes del commit final.
