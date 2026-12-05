@@ -4,9 +4,16 @@ require('dotenv').config();
 
 const environment = {
   gestion: {
-    // Direccion base de srv-gestion, configurable por variable de entorno (regla A5)
-    url: (process.env.GESTION_URL || 'http://localhost:3000').replace(/\/+$/, ''),
-    timeoutMs: Number(process.env.GESTION_TIMEOUT_MS) || 20000
+    // Direccion base de srv-gestion, configurable por variable de entorno (regla A5).
+    // Si no existe GESTION_URL en Render, usa la direccion publica de este proyecto;
+    // en local cae a localhost. La variable de entorno siempre tiene prioridad.
+    url: (
+      process.env.GESTION_URL ||
+      (process.env.RENDER
+        ? 'https://administracion-personas-1.onrender.com'
+        : 'http://localhost:3000')
+    ).trim().replace(/\/+$/, ''),
+    timeoutMs: Number(process.env.GESTION_TIMEOUT_MS) || 45000
   },
   server: {
     // En la nube la plataforma inyecta PORT; en local se usa SERVER_PORT.
