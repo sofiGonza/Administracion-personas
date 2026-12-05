@@ -13,7 +13,9 @@ router.get('/', telefonoController.listar);
 // La consulta por persona va antes de /:id para que no la capture esa ruta
 router.get('/persona/:personaId', validarIdParams(['personaId']), telefonoController.listarPorPersona);
 router.post('/', validarCon(validarTelefono), telefonoController.crear);
-router.put('/:id', validarIdParams(['id']), validarCon(validarTelefono), telefonoController.actualizar);
+// PUT admite actualizacion parcial: el service combina con los datos actuales
+// y el modelo valida el resultado final.
+router.put('/:id', validarIdParams(['id']), telefonoController.actualizar);
 router.delete('/:id', validarIdParams(['id']), telefonoController.eliminar);
 
 module.exports = router;

@@ -2,7 +2,7 @@
 // Centralizar estos valores evita "numeros magicos" sueltos en el codigo.
 
 // Tipos de telefono permitidos (regla de negocio)
-const TIPOS_TELEFONO = ['Celular', 'Fijo', 'Trabajo', 'Otros'];
+const TIPOS_TELEFONO = ['Celular', 'Fijo', 'Trabajo', 'Otro'];
 
 // Longitudes maximas (coinciden con las columnas del esquema personal_management)
 const LIMITES = {

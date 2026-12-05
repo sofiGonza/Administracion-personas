@@ -15,7 +15,9 @@ router.get('/reporte-datos', personaController.datosReporte);
 router.get('/', personaController.listar);
 router.get('/:id', validarIdParams(['id']), personaController.obtener);
 router.post('/', validarCon(validarPersona), personaController.crear);
-router.put('/:id', validarIdParams(['id']), validarCon(validarPersona), personaController.actualizar);
+// PUT admite actualizacion parcial: el service combina con los datos actuales
+// y el modelo valida el resultado final.
+router.put('/:id', validarIdParams(['id']), personaController.actualizar);
 router.delete('/:id', validarIdParams(['id']), personaController.eliminar);
 
 module.exports = router;

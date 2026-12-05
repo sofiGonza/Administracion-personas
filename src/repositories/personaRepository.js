@@ -27,7 +27,7 @@ const PersonaRepository = {
   async listarActivos() {
     const filas = await sql`
       SELECT id, primer_nombre, segundo_nombre, primer_apellido, segundo_apellido,
-             fecha_nacimiento, ciudad_domicilio, estado
+             fecha_nacimiento::text AS fecha_nacimiento, ciudad_domicilio, estado
       FROM personal_management.persona
       WHERE estado = 1
       ORDER BY id DESC`;
@@ -37,7 +37,7 @@ const PersonaRepository = {
   async listarTodas() {
     const filas = await sql`
       SELECT id, primer_nombre, segundo_nombre, primer_apellido, segundo_apellido,
-             fecha_nacimiento, ciudad_domicilio, estado
+             fecha_nacimiento::text AS fecha_nacimiento, ciudad_domicilio, estado
       FROM personal_management.persona
       ORDER BY id DESC`;
     return filas.map(fila => this.mapearFila(fila));
@@ -46,7 +46,7 @@ const PersonaRepository = {
   async buscarPorId(id) {
     const filas = await sql`
       SELECT id, primer_nombre, segundo_nombre, primer_apellido, segundo_apellido,
-             fecha_nacimiento, ciudad_domicilio, estado
+             fecha_nacimiento::text AS fecha_nacimiento, ciudad_domicilio, estado
       FROM personal_management.persona
       WHERE id = ${id}`;
     return filas.length === 0 ? null : this.mapearFila(filas[0]);

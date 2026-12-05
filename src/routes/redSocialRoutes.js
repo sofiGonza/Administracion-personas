@@ -11,7 +11,9 @@ router.use(verificarToken);
 
 router.get('/', redSocialController.listar);
 router.post('/', validarCon(validarRedSocial), redSocialController.crear);
-router.put('/:id', validarIdParams(['id']), validarCon(validarRedSocial), redSocialController.actualizar);
+// PUT admite actualizacion parcial: el service combina con los datos actuales
+// y el modelo valida el resultado final.
+router.put('/:id', validarIdParams(['id']), redSocialController.actualizar);
 router.delete('/:id', validarIdParams(['id']), redSocialController.eliminar);
 
 module.exports = router;

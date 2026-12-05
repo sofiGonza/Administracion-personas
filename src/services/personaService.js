@@ -76,23 +76,25 @@ class PersonaService {
     }
   }
 
-  // Actualiza los datos personales de una persona existente
+  // Actualiza los datos personales de una persona existente.
+  // Los campos ausentes conservan el valor actual: PUT acepta actualizaciones
+  // parciales, igual que los demas recursos.
   async actualizar(id, datos) {
     try {
       const entrada = datos ?? {};
+      const existente = await this.#existe(id); // 404 si no existe
       const Persona = require('../models/Persona');
       const persona = new Persona(
         id,
-        entrada.primerNombre,
-        entrada.segundoNombre,
-        entrada.primerApellido,
-        entrada.segundoApellido,
-        entrada.fechaNacimiento,
-        entrada.ciudadDomicilio
+        entrada.primerNombre ?? existente.primerNombre,
+        entrada.segundoNombre ?? existente.segundoNombre,
+        entrada.primerApellido ?? existente.primerApellido,
+        entrada.segundoApellido ?? existente.segundoApellido,
+        entrada.fechaNacimiento ?? existente.getFechaNacimientoISO(),
+        entrada.ciudadDomicilio ?? existente.ciudadDomicilio
       );
       persona.validarIdentificador();
       persona.validarDatos();
-      await this.#existe(persona.id); // 404 si no existe
 
       await PersonaRepository.actualizarDatos(persona);
       return await this.#buscar(persona.id);

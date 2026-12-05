@@ -91,14 +91,15 @@ class PerfilSocialService {
   // 409 si la persona ya tiene un perfil en esa red social
   async #rechazarDuplicado(redSocialId, personaId) {
     const existentes = await PerfilSocialRepository.listarPorPersona(personaId);
-    if (existentes.some(p => p.redSocialId === redSocialId)) {
+    if (existentes.some(p => Number(p.redSocialId) === Number(redSocialId))) {
       throw crearError('La persona ya tiene un perfil en esa red social', 409);
     }
   }
 
   async #buscar(redSocialId, personaId) {
     const perfiles = await PerfilSocialRepository.listarPorPersona(personaId);
-    const perfil = perfiles.find(p => p.redSocialId === redSocialId);
+    // Los ids de la ruta llegan como texto: se comparan como numeros.
+    const perfil = perfiles.find(p => Number(p.redSocialId) === Number(redSocialId));
     if (!perfil) {
       throw crearError('Perfil social no encontrado', 404);
     }
