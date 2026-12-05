@@ -1,4 +1,4 @@
-// PATRON REPOSITORY: identidades OAuth (Google / Facebook) vinculadas a cuentas.
+// PATRON REPOSITORY: identidades OAuth (Google) vinculadas a cuentas.
 const { sql } = require('../config/database');
 
 const IdentidadOAuthRepository = {

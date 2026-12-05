@@ -7,7 +7,7 @@ const emailjs = require('@emailjs/nodejs');
 const environment = require('../config/environment');
 const { registrarError, crearError } = require('../utils/helpers');
 
-async function enviarCorreoVerificacion(destinatario, nombre, codigo) {
+async function enviarCorreoVerificacion(destinatario, nombre, codigo, enlace = '') {
   if (!environment.emailjs.serviceId || !environment.emailjs.templateId || !environment.emailjs.publicKey) {
     // Credenciales no configuradas: error claro, sin detener el servicio
     throw crearError(
@@ -23,7 +23,9 @@ async function enviarCorreoVerificacion(destinatario, nombre, codigo) {
       {
         to_email: destinatario,
         nombre: nombre,
-        codigo: codigo
+        codigo: codigo,
+        // Variable opcional: si la plantilla la usa, muestra el enlace de 24 h.
+        enlace: enlace
       },
       {
         publicKey: environment.emailjs.publicKey,

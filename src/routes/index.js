@@ -19,11 +19,9 @@ router.post('/auth/reenviar-verificacion', validarCon(validarReenvio), authContr
 router.post('/auth/login', validarCon(validarLogin), authController.login);
 router.get('/auth/perfil', authController.perfil);
 
-// --- OAuth 2.0 ---
+// --- OAuth 2.0 (solo Google) ---
 router.get('/auth/google', authController.iniciarGoogle);
 router.get('/auth/google/callback', authController.callbackGoogle);
-router.get('/auth/facebook', authController.iniciarFacebook);
-router.get('/auth/facebook/callback', authController.callbackFacebook);
 router.get('/auth/oauth/resultado', authController.resultadoOAuth);
 router.post('/auth/oauth/token', validarCon(validarIntercambioCodigo), authController.tokenOAuth);
 

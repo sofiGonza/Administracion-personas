@@ -1,7 +1,7 @@
 {
   "name": "administracion-personas-srv-autenticacion",
   "version": "1.0.0",
-  "description": "Microservicio de autenticacion: registro con verificacion por correo (EmailJS), inicio de sesion con correo, Google y Facebook (OAuth 2.0), y emision del JWT",
+  "description": "Microservicio de autenticacion: registro con verificacion por correo (EmailJS), inicio de sesion con correo y Google (OAuth 2.0), y emision del JWT",
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",

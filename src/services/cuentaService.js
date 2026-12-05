@@ -33,7 +33,7 @@ class CuentaService {
     }
   }
 
-  // Los tres metodos de ingreso (correo, Google, Facebook) entregan el mismo tipo de
+  // Los metodos de ingreso (correo, Google) entregan el mismo tipo de
   // JWT: identificador de la cuenta (sub), correo y vencimiento, HS256 (numeral 4.3).
   emitirToken(cuenta) {
     return jwt.sign({ correo: cuenta.correo }, environment.jwt.secret, {

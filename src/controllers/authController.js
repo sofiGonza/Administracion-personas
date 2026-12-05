@@ -84,7 +84,7 @@ async function perfil(req, res, next) {
   }
 }
 
-// GET /api/auth/google y /api/auth/facebook -> redireccion al proveedor
+// GET /api/auth/google -> redireccion al proveedor
 function iniciarOAuth(req, res, next, proveedor) {
   (async () => {
     try {
@@ -137,9 +137,7 @@ module.exports = {
   login,
   perfil,
   iniciarGoogle: (req, res, next) => iniciarOAuth(req, res, next, 'google'),
-  iniciarFacebook: (req, res, next) => iniciarOAuth(req, res, next, 'facebook'),
   callbackGoogle: (req, res, next) => callbackOAuth(req, res, next, 'google'),
-  callbackFacebook: (req, res, next) => callbackOAuth(req, res, next, 'facebook'),
   resultadoOAuth,
   tokenOAuth
 };

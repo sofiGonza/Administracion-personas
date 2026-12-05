@@ -26,11 +26,9 @@ const environment = {
     clientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
     redirectUri: process.env.GOOGLE_REDIRECT_URI || 'http://localhost:3001/api/auth/google/callback'
   },
-  facebook: {
-    clientId: process.env.FACEBOOK_CLIENT_ID || '',
-    clientSecret: process.env.FACEBOOK_CLIENT_SECRET || '',
-    redirectUri: process.env.FACEBOOK_REDIRECT_URI || 'http://localhost:3001/api/auth/facebook/callback'
-  },
+  // URL publica del servicio: se usa para armar el enlace de verificacion de 24 h.
+  // Render la inyecta automaticamente como RENDER_EXTERNAL_URL.
+  authPublicUrl: (process.env.AUTH_PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || 'http://localhost:3001').replace(/\/+$/, ''),
   appRedirectUrl: process.env.APP_REDIRECT_URL || 'http://localhost:3001/api/auth/oauth/resultado',
   cors: {
     origin: (process.env.CORS_ORIGIN || 'http://localhost:5500,http://localhost:8000')

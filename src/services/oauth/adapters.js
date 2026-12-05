@@ -1,7 +1,7 @@
 // ============================================================
-// PATRON ADAPTER: convierte los perfiles de Google y Facebook a un
-// mismo formato interno, para que el resto del flujo OAuth no conozca
-// las diferencias entre proveedores.
+// PATRON ADAPTER: convierte el perfil de Google al formato interno,
+// para que el resto del flujo OAuth no conozca los detalles del
+// proveedor y se pueda agregar otro sin tocar la logica central.
 // ============================================================
 
 // Perfil normalizado interno
@@ -17,14 +17,4 @@ function adaptarPerfilGoogle(perfilGoogle) {
   };
 }
 
-function adaptarPerfilFacebook(perfilFacebook) {
-  return {
-    proveedor: 'facebook',
-    proveedorUsuarioId: String(perfilFacebook.id || ''),
-    correo: (perfilFacebook.email || '').toLowerCase(),
-    nombre: perfilFacebook.name || perfilFacebook.email || '',
-    correoVerificado: Boolean(perfilFacebook.email)
-  };
-}
-
-module.exports = { adaptarPerfilGoogle, adaptarPerfilFacebook };
+module.exports = { adaptarPerfilGoogle };

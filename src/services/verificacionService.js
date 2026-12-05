@@ -13,6 +13,7 @@ const { publicar, suscribir } = require('./eventos');
 const { hashearPassword, hashSha256, generarCodigoVerificacion, generarTokenAleatorio } = require('../utils/seguridad');
 const { crearError, registrarError, normalizarCorreo } = require('../utils/helpers');
 const { VENCIMIENTOS, MAX_INTENTOS_CODIGO } = require('../utils/constants');
+const environment = require('../config/environment');
 const Cuenta = require('../models/Cuenta');
 
 // ---------------------------------------------------------------
@@ -30,12 +31,19 @@ async function enviarVerificacion(cuenta) {
     await CodigoVerificacionRepository.anularActivas(cuenta.id);
 
     const codigo = generarCodigoVerificacion();
-    const expiraEn = new Date(Date.now() + VENCIMIENTOS.CODIGO_MINUTOS * 60 * 1000);
+    const expiraCodigo = new Date(Date.now() + VENCIMIENTOS.CODIGO_MINUTOS * 60 * 1000);
 
-    // El codigo se guarda como HASH; el texto plano solo viaja por correo
-    await CodigoVerificacionRepository.insertar(cuenta.id, hashSha256(codigo), 'codigo', expiraEn);
+    // El codigo y el enlace se guardan como HASH; el texto plano solo viaja por correo.
+    // Se generan ambos para que la verificacion funcione con codigo o con enlace.
+    await CodigoVerificacionRepository.insertar(cuenta.id, hashSha256(codigo), 'codigo', expiraCodigo);
 
-    await enviarCorreoVerificacion(cuenta.correo, cuenta.nombre, codigo);
+    const tokenEnlace = `${cuenta.id}.${generarTokenAleatorio(24)}`;
+    const expiraEnlace = new Date(Date.now() + VENCIMIENTOS.ENLACE_HORAS * 60 * 60 * 1000);
+    await CodigoVerificacionRepository.insertar(cuenta.id, hashSha256(tokenEnlace), 'enlace', expiraEnlace);
+
+    const enlace = `${environment.authPublicUrl}/api/auth/verificar?token=${encodeURIComponent(tokenEnlace)}`;
+
+    await enviarCorreoVerificacion(cuenta.correo, cuenta.nombre, codigo, enlace);
     await publicar('verificacionEnviada', { correo: cuenta.correo });
     return true;
   } catch (error) {
@@ -111,7 +119,7 @@ class VerificacionService {
         return { mensaje: 'La cuenta ya estaba verificada.' };
       }
 
-      return await this.#consumirVerificacion(cuenta, hashSha256(codigo));
+      return await this.#consumirVerificacion(cuenta, hashSha256(codigo), 'codigo');
     } catch (error) {
       registrarError('VerificacionService.verificarConCodigo', error);
       throw error;
@@ -138,7 +146,7 @@ class VerificacionService {
         return { cuenta, mensaje: 'La cuenta ya estaba verificada.' };
       }
 
-      return await this.#consumirVerificacion(cuenta, hashSha256(token));
+      return await this.#consumirVerificacion(cuenta, hashSha256(token), 'enlace');
     } catch (error) {
       registrarError('VerificacionService.verificarConEnlace', error);
       throw error;
@@ -146,14 +154,25 @@ class VerificacionService {
   }
 
   // Reglas comunes de consumo: vigencia, un solo uso y maximo de intentos
-  async #consumirVerificacion(cuenta, hashBuscado) {
+  async #consumirVerificacion(cuenta, hashBuscado, tipo) {
     const verificacion = await CodigoVerificacionRepository.buscarVigente(cuenta.id, hashBuscado);
 
     if (!verificacion) {
+      // El codigo no coincide: si hay un codigo activo, cuenta el intento fallido.
+      if (tipo === 'codigo') {
+        const intentos = await this.registrarIntentoFallido(cuenta);
+        if (intentos !== null && intentos >= MAX_INTENTOS_CODIGO) {
+          throw crearError('Se supero el numero maximo de intentos. Solicite un reenvio', 400);
+        }
+      }
       throw crearError('Codigo de verificacion invalido, ya se uso o vencio', 400);
     }
 
-    if (new Date(verificacion.expira_en) < new Date()) {
+    if (verificacion.tipo !== tipo) {
+      throw crearError('Codigo de verificacion invalido, ya se uso o vencio', 400);
+    }
+
+    if (verificacion.expirado) {
       throw crearError('El codigo de verificacion vencio. Solicite un reenvio', 400);
     }
 
@@ -162,22 +181,26 @@ class VerificacionService {
       throw crearError('Se supero el numero maximo de intentos. Solicite un reenvio', 400);
     }
 
-    // Un solo uso: se marca y se verifica la cuenta
-    await CodigoVerificacionRepository.marcarUsado(verificacion.id);
+    // Un solo uso: se anulan TODAS las verificaciones activas de la cuenta
+    // (el codigo y el enlace dejan de servir) y se marca la cuenta como verificada.
+    await CodigoVerificacionRepository.anularActivas(cuenta.id);
     await CuentaRepository.marcarVerificado(cuenta.id);
 
     return { cuenta: { id: cuenta.id, correo: cuenta.correo, nombre: cuenta.nombre }, mensaje: 'Cuenta verificada correctamente. Ya puede iniciar sesion.' };
   }
 
-  // Registra el intento fallido de un codigo (cuenta los 5 intentos)
-  async registrarIntentoFallido(cuenta, codigo) {
+  // Registra el intento fallido de un codigo (cuenta los 5 intentos).
+  // Devuelve el total de intentos o null si no hay un codigo activo.
+  async registrarIntentoFallido(cuenta) {
     try {
-      const verificacion = await CodigoVerificacionRepository.buscarVigente(cuenta.id, hashSha256(codigo));
-      if (verificacion) {
-        await CodigoVerificacionRepository.incrementarIntentos(verificacion.id, verificacion.intentos + 1);
+      const verificacion = await CodigoVerificacionRepository.buscarActivaPorTipo(cuenta.id, 'codigo');
+      if (!verificacion || verificacion.expirado || verificacion.intentos >= MAX_INTENTOS_CODIGO) {
+        return verificacion ? verificacion.intentos : null;
       }
+      return await CodigoVerificacionRepository.incrementarIntentos(verificacion.id);
     } catch (error) {
       registrarError('VerificacionService.registrarIntentoFallido', error);
+      return null;
     }
   }
 }

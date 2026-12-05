@@ -1,5 +1,5 @@
 // Flujo OAuth 2.0 Authorization Code manejado por el backend (numeral 4.2):
-//  1. GET /api/auth/google|facebook -> redirige al proveedor con state aleatorio
+//  1. GET /api/auth/google -> redirige al proveedor con state aleatorio
 //     (guardado en la base de datos, numeral 9.3)
 //  2. El proveedor regresa a /callback con code y state; se comprueba el state
 //  3. Se intercambia el code por el perfil (Strategy + Adapter)
