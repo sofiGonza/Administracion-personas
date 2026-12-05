@@ -6,8 +6,8 @@
   },
   "variable": [
     { "key": "base_auth", "value": "https://administracion-personas.onrender.com" },
-    { "key": "base_gestion", "value": " https://administracion-personas-1.onrender.com" },
-    { "key": "base_reportes", "value": "https://TU-SERVICIO-REPORTES" },
+    { "key": "base_gestion", "value": "https://administracion-personas-1.onrender.com" },
+    { "key": "base_reportes", "value": "https://administracion-personas-reportes.onrender.com" },
     { "key": "token", "value": "" },
     { "key": "correo", "value": "cuenta.prueba@ejemplo.com" },
     { "key": "password", "value": "Clave123" }
@@ -125,11 +125,6 @@
           "name": "Ingresar con Google (abre navegador)",
           "request": { "method": "GET", "url": "{{base_auth}}/api/auth/google" },
           "description": "No ejecutar con Send: usa 'Open in browser'. Regresa a APP_REDIRECT_URL con ?codigo=...; intercambia ese código en 'OAuth token'."
-        },
-        {
-          "name": "Ingresar con Facebook (abre navegador)",
-          "request": { "method": "GET", "url": "{{base_auth}}/api/auth/facebook" },
-          "description": "No ejecutar con Send: usa 'Open in browser'."
         },
         {
           "name": "OAuth token (intercambiar código)",
@@ -269,7 +264,7 @@
             ],
             "body": { "mode": "raw", "raw": "{\n  \"numeroTelefono\": \"+573001112233\",\n  \"tipoTelefono\": \"Celular\",\n  \"personaId\": 1,\n  \"activo\": 1\n}" },
             "url": "{{base_gestion}}/api/telefonos",
-            "description": "201. Tipos válidos: Celular, Fijo, Trabajo, Otros. Entre 7 y 15 dígitos con + inicial."
+            "description": "201. Tipos válidos: Celular, Fijo, Trabajo, Otro. Entre 7 y 15 dígitos con + inicial."
           }
         },
         {

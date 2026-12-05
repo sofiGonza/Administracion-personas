@@ -8,7 +8,7 @@ import { API_GESTION } from '../../src/config';
 import { colores, espaciado, radios, tipografia } from '../../src/theme/tokens';
 import ModalGenerico from '../../components/modals/ModalGenerico';
 
-const TIPOS = ['Celular', 'Fijo', 'Trabajo', 'Otros'];
+const TIPOS = ['Celular', 'Fijo', 'Trabajo', 'Otro'];
 
 export default function Telefonos() {
   const { token } = useAuth();

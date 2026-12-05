@@ -1,7 +1,7 @@
-// Pantalla de inicio de sesión: correo/contraseña + Google + Facebook.
+// Pantalla de inicio de sesión: correo/contraseña + Google.
 // Diseño sobrio empresarial: tarjeta centrada sobre fondo corporativo.
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import axios from 'axios';
 import { useAuth } from '../src/provides/AuthContext';
 import { mensajeDeError } from '../src/provides/apiClient';
@@ -28,10 +28,10 @@ export default function Login() {
     }
   }
 
-  // Ingreso OAuth: abre el navegador del proveedor. El callback del backend
-  // redirige a miapp://auth?codigo=... (enlace profundo configurado en app.json).
-  function ingresoOAuth(proveedor) {
-    const url = proveedor === 'google' ? `${API_AUTH}/api/auth/google` : `${API_AUTH}/api/auth/facebook`;
+  // Ingreso OAuth con Google: abre el navegador del proveedor. El callback del
+  // backend redirige a miapp://auth?codigo=... (enlace profundo en app.json).
+  function ingresoGoogle() {
+    const url = `${API_AUTH}/api/auth/google`;
     Linking.openURL(url).catch(() => setError('No fue posible abrir el navegador de inicio de sesión'));
   }
 
@@ -74,22 +74,17 @@ export default function Login() {
 
         <View style={styles.divisor} />
 
-        <Pressable style={styles.botonOAuth} onPress={() => ingresoOAuth('google')}>
+        <Pressable style={styles.botonOAuth} onPress={ingresoGoogle}>
           <Text style={styles.textoOAuth}>Continuar con Google</Text>
-        </Pressable>
-        <Pressable style={styles.botonOAuth} onPress={() => ingresoOAuth('facebook')}>
-          <Text style={styles.textoOAuth}>Continuar con Facebook</Text>
         </Pressable>
 
         <Text style={styles.nota}>
-          ¿Sin cuenta? Regístrate y verifica tu correo desde la web, o ingresa con Google/Facebook.
+          ¿Sin cuenta? Regístrate y verifica tu correo desde la web, o ingresa con Google.
         </Text>
       </View>
     </View>
   );
 }
-
-import { Linking } from 'react-native';
 
 const styles = StyleSheet.create({
   fondo: {

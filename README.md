@@ -1,6 +1,6 @@
 # Administración Personas — Backend de microservicios
 
-Backend en **Node.js + Express** con arquitectura de **microservicios** para administrar la información de personal (personas, teléfonos, redes sociales y perfiles sociales), con **autenticación** por correo verificado (EmailJS), **OAuth 2.0** con Google y Facebook, y **reportes en PDF**. Los datos viven en **PostgreSQL (Supabase)**, separados en dos esquemas, y los servicios están listos para desplegarse en **Render o Vercel** y consumirse desde una app **React Native**.
+Backend en **Node.js + Express** con arquitectura de **microservicios** para administrar la información de personal (personas, teléfonos, redes sociales y perfiles sociales), con **autenticación** por correo verificado (EmailJS), **OAuth 2.0** con Google, y **reportes en PDF**. Los datos viven en **PostgreSQL (Supabase)**, separados en dos esquemas, y los servicios están listos para desplegarse en **Render o Vercel** y consumirse desde una app **React Native**. El ingreso con Facebook se retiró: el único proveedor social es Google.
 
 ## Descripción y diagrama
 
@@ -21,7 +21,7 @@ Backend en **Node.js + Express** con arquitectura de **microservicios** para adm
                 |                 |                  |
                 v                 v                  |
         [Externos: Google,  [Supabase: esquema      |
-         Facebook, EmailJS]  personal_management]   |
+         EmailJS]            personal_management]   |
                 \                 |                 /
                  \_______ la autenticación comparte JWT_SECRET con ______/
                              los otros dos servicios
@@ -39,7 +39,7 @@ Backend en **Node.js + Express** con arquitectura de **microservicios** para adm
 | Gestión de personal | `srv-gestion` | Render (Web Service) o Vercel | https://administracion-personas-1.onrender.com | 3000 |
 | Reportes | `srv-reportes` | Render (Web Service) o Vercel | https://administracion-personas-reportes.onrender.com | 3002 |
 
-> ⚠️ **Completa esta tabla con las direcciones reales de TUS despliegues antes de entregar.** La rama `main` no se despliega: contiene documentación, scripts SQL y evidencias.
+> Estas son las direcciones públicas de los servicios desplegados en Render. Si cambias de proveedor o de proyecto, actualiza esta tabla, los `.env` y las variables de la colección Postman. La rama `main` no se despliega: contiene documentación, scripts SQL y evidencias.
 
 Cada rama de servicio tiene su propio `package.json`, su `.env.example` y su comando `npm start`. Las ramas de servicio **no se fusionan** entre sí ni en `main`.
 
@@ -72,6 +72,19 @@ npm start                     # http://localhost:3002
 
 `GET /` en cada servicio responde un JSON que confirma que está activo.
 
+> Los servicios se desarrollan en ramas distintas. Si no quieres cambiar de rama en el mismo directorio, crea un worktree por rama (`git worktree add ../wt-gestion srv-gestion`) y ejecuta cada `npm start` en su propia carpeta.
+
+### App móvil (Expo / React Native)
+
+```bash
+cd Frontend
+cp .env.example .env          # EXPO_PUBLIC_API_AUTH_URL, ..._GESTION_URL, ..._REPORTES_URL
+npm install
+npm start                     # Expo: tecla w (web), a (Android) o i (iOS)
+```
+
+La app lee las tres direcciones de `Frontend/src/config.js`. En local apuntan a `http://localhost:3000`, `:3001` y `:3002`; para probar contra Render cambia esas variables en `Frontend/.env`. El esquema `miapp://auth` está configurado en `app.json` para el regreso del OAuth.
+
 ## Variables de entorno (por rama de servicio)
 
 ### srv-autenticacion (rama srv-autenticacion)
@@ -84,7 +97,7 @@ npm start                     # http://localhost:3002
 | `JWT_EXPIRA_SEGUNDOS` | Duración del JWT (ej. `28800` = 8 horas) |
 | `EMAILJS_SERVICE_ID`, `EMAILJS_TEMPLATE_ID`, `EMAILJS_PUBLIC_KEY`, `EMAILJS_PRIVATE_KEY` | Credenciales de EmailJS (Account → Security → permitir peticiones que no son de navegador) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | Credenciales OAuth de Google Cloud Console |
-| `FACEBOOK_CLIENT_ID`, `FACEBOOK_CLIENT_SECRET`, `FACEBOOK_REDIRECT_URI` | Credenciales OAuth de Meta for Developers |
+| `AUTH_PUBLIC_URL` | URL pública del servicio para armar el enlace de verificación de 24 h (en Render se usa `RENDER_EXTERNAL_URL` automáticamente) |
 | `APP_REDIRECT_URL` | A dónde redirige el callback con el código de un solo uso |
 | `CORS_ORIGIN` | Orígenes permitidos separados por coma |
 
@@ -94,9 +107,11 @@ npm start                     # http://localhost:3002
 ### srv-reportes (rama srv-reportes)
 `GESTION_URL` (dirección pública de gestión de personal), `GESTION_TIMEOUT_MS`, `JWT_SECRET` (el mismo), `SERVER_PORT`, `CORS_ORIGIN`.
 
+> **Render:** en el servicio de reportes configura `GESTION_URL=https://administracion-personas-1.onrender.com`. Si falta, el código usa esa dirección como respaldo cuando detecta `RENDER`; en local usa `http://localhost:3000`. La variable de entorno siempre tiene prioridad.
+
 **Nunca subas el archivo `.env` al repositorio**: en local vive fuera del control de versiones y en la nube se configura en el panel de Render/Vercel.
 
-## Configuración de Google, Facebook y EmailJS
+## Configuración de Google y EmailJS
 
 ### Google (Google Cloud Console)
 1. Crea un proyecto y en **APIs & Services → Credentials** crea un **OAuth client ID** de tipo *Web application*.
@@ -104,16 +119,11 @@ npm start                     # http://localhost:3002
 3. Agrega tu correo como **usuario de prueba** (OAuth consent screen en modo Testing).
 4. Copia Client ID y Client Secret a las variables `GOOGLE_*` del panel del servicio.
 
-### Facebook (Meta for Developers)
-1. Crea una app tipo *Consumer* y agrega el producto **Facebook Login**.
-2. En **Facebook Login → Settings** registra la dirección de retorno: `https://TU-SERVICIO/api/auth/facebook/callback`.
-3. En modo desarrollo solo ingresan cuentas con un rol en la app (administrador, desarrollador o tester).
-4. Copia App ID y App Secret a las variables `FACEBOOK_*`.
-
 ### EmailJS
 1. Crea una cuenta en emailjs.com, conecta un servicio de correo (ej. Gmail) y crea la **plantilla** con las variables:
    - `{{to_email}}` en el campo *To Email*
    - `{{nombre}}` y `{{codigo}}` en el cuerpo del mensaje
+   - `{{enlace}}` (opcional) para mostrar el enlace de verificación de 24 h; el backend ya envía esa variable
 2. En **Account → Security** activa las peticiones que no son de navegador (necesarias para `@emailjs/nodejs`).
 3. Copia Service ID, Template ID, Public Key y Private Key a las variables `EMAILJS_*`.
 4. El plan gratuito permite 200 envíos al mes y 1 petición por segundo; cuida la cuota.
@@ -146,13 +156,11 @@ Todas las respuestas de error usan el mismo formato: `{ "error": "mensaje", "det
 | `POST /api/auth/login` | body: `correo, password` | 200 con `{ token, cuenta }`; 401 credenciales; 403 sin verificar |
 | `GET /api/auth/google` | — | Redirección a Google |
 | `GET /api/auth/google/callback` | `?code&state` | Redirección a `APP_REDIRECT_URL` con `?codigo=...` |
-| `GET /api/auth/facebook` | — | Redirección a Facebook |
-| `GET /api/auth/facebook/callback` | `?code&state` | Redirección a `APP_REDIRECT_URL` con `?codigo=...` |
 | `GET /api/auth/oauth/resultado` | `?codigo` | 200 mostrando el código (ruta de prueba) |
 | `POST /api/auth/oauth/token` | body: `codigo` | 200 con `{ token, cuenta }`; 401 si el código es inválido, se usó o venció |
 | `GET /api/auth/perfil` | header: `Authorization: Bearer <token>` | 200 con los datos de la cuenta (sin datos sensibles) |
 
-Reglas: contraseña mínimo 8 caracteres con mayúscula, minúscula y número; código de verificación vence en 15 minutos, un solo uso, máximo 5 intentos, guardado como hash; reenvío anula la anterior; solo cuentas verificadas inician sesión; el correo del OAuth se vincula a la cuenta existente (si no estaba verificada se anula su contraseña).
+Reglas: contraseña mínimo 8 caracteres con mayúscula, minúscula y número; el correo incluye un código de 6 dígitos (vence en 15 minutos) y un enlace de verificación (vence en 24 horas), ambos de un solo uso y guardados como hash; máximo 5 intentos por código; el reenvío anula la verificación anterior; solo cuentas verificadas inician sesión; el correo de Google se vincula a la cuenta existente (si no estaba verificada se anula su contraseña).
 
 ### srv-gestion (todas exigen `Authorization: Bearer <token>`)
 | Método y ruta | Descripción |
@@ -160,15 +168,17 @@ Reglas: contraseña mínimo 8 caracteres con mayúscula, minúscula y número; c
 | `GET /api/usuarios` | Lista las personas **activas** (resumen) |
 | `GET /api/usuarios/:id` | Detalle con teléfonos y perfiles sociales |
 | `POST /api/usuarios` | Crea una persona (edad calculada en el servidor) |
-| `PUT /api/usuarios/:id` | Actualiza datos personales |
+| `PUT /api/usuarios/:id` | Actualiza datos personales (acepta actualización parcial) |
 | `DELETE /api/usuarios/:id` | **Borrado lógico** (estado = 0) |
 | `GET /api/usuarios/reporte-datos` | Datos consolidados (usado por srv-reportes) |
 | `GET /api/telefonos` · `GET /api/telefonos/persona/:personaId` | Lista todos / por persona |
-| `POST /api/telefonos` · `PUT /api/telefonos/:id` · `DELETE /api/telefonos/:id` | CRUD de teléfonos (tipos: Celular, Fijo, Trabajo, Otros) |
+| `POST /api/telefonos` · `PUT /api/telefonos/:id` · `DELETE /api/telefonos/:id` | CRUD de teléfonos (tipos: Celular, Fijo, Trabajo, Otro) |
 | `GET /api/redes-sociales` · `POST /api/redes-sociales` · `PUT /api/redes-sociales/:id` · `DELETE /api/redes-sociales/:id` | CRUD de redes (409 al eliminar si tiene perfiles) |
 | `GET /api/perfiles-sociales` · `GET /api/perfiles-sociales/persona/:personaId` | Lista todos / por persona |
 | `POST /api/perfiles-sociales` | Crea perfil (409 si ya existe en esa red) |
 | `PUT /api/perfiles-sociales/:redSocialId/:personaId` · `DELETE ...` | Actualiza/elimina por llave compuesta |
+
+Nota: los `PUT` aceptan actualización parcial. El servicio combina los campos enviados con los datos actuales y luego valida el objeto completo; también puede enviarse el cuerpo completo.
 
 ### srv-reportes
 | Método y ruta | Descripción |
@@ -181,9 +191,9 @@ El PDF incluye: título, fecha y hora de generación, correo de quien lo pidió,
 
 | Patrón | Servicio | Archivo | Problema que resuelve y justificación |
 |---|---|---|---|
-| **Strategy** | srv-autenticacion | `src/services/oauth/estrategias.js` | Un método de ingreso externo distinto (Google, Facebook) con URLs e intercambio de tokens propios. Cada estrategia encapsula a su proveedor y el flujo de autenticación no cambia si se agrega otro. |
+| **Strategy** | srv-autenticacion | `src/services/oauth/estrategias.js` | Un método de ingreso externo (Google) con URLs e intercambio de tokens propios. Cada estrategia encapsula a su proveedor y el flujo de autenticación no cambia si se agrega otro. |
 | **Factory Method** | srv-autenticacion | `src/services/oauth/estrategias.js` (`crearEstrategia`) | Crea la estrategia según el proveedor recibido en la ruta, sin que el controlador conozca las clases concretas. |
-| **Adapter** | srv-autenticacion | `src/services/oauth/adapters.js` | Los perfiles de Google (openidconnect userinfo) y Facebook (graph /me) tienen campos distintos; el adapter los convierte a un mismo formato interno para el resto del flujo. |
+| **Adapter** | srv-autenticacion | `src/services/oauth/adapters.js` | El perfil de Google (openidconnect userinfo) se convierte a un formato interno común, de modo que el resto del flujo no depende del proveedor y se puede agregar otro sin tocar la lógica central. |
 | **Observer** | srv-autenticacion | `src/services/eventos.js`, `src/services/verificacionService.js` | El evento "cuenta registrada" dispara el envío del correo de verificación; el registro solo publica el evento y el envío queda desacoplado (un oyente que falle no detiene el registro). |
 | **Facade** | srv-reportes | `src/services/reporteFacade.js` | Un solo método `generarReporte()` esconde consultar a gestión, organizar los datos y dibujar el PDF; el controlador queda mínimo. |
 | **Factory Method** | srv-reportes | `src/services/reportes/fabricaGeneradores.js` | Crea el generador del PDF según el tipo de reporte pedido, permitiendo agregar nuevos reportes sin cambiar el código que decide cuál usar. |
@@ -207,7 +217,7 @@ Ejecútalos en el **SQL Editor** de Supabase. No se crean tablas en `public` (la
 1. New → Web Service → conecta el repositorio.
 2. En **Branch** elige la rama del servicio (ej. `srv-gestion`).
 3. Build command: `npm install` · Start command: `npm start`.
-4. En **Environment** agrega las variables de entorno del `.env.example` con tus credenciales reales (Render inyecta `PORT`).
+4. En **Environment** agrega las variables de entorno del `.env.example` con tus credenciales reales (Render inyecta `PORT`). En reportes incluye `GESTION_URL=https://administracion-personas-1.onrender.com` y el mismo `JWT_SECRET` de autenticación.
 5. Repite para `srv-autenticacion` y `srv-reportes`.
 
 > El plan gratuito suspende el servicio tras 15 minutos sin tráfico y tarda ~1 minuto en volver; entra a cada dirección antes de la revisión.
@@ -227,7 +237,7 @@ Ejecútalos en el **SQL Editor** de Supabase. No se crean tablas en `public` (la
 
 ## Colección Postman
 
-En `postman/` de esta rama está la colección exportada (`Administracion_Personas.postman_collection.json`), con variables de colección (`base_auth`, `base_gestion`, `base_reportes`, `token`) para apuntar a los despliegues. Incluye casos correctos y de error (401, 400, 404, 409).
+En `postman/` de esta rama está la colección exportada (`Administracion_Personas.postman_collection.json`), con variables de colección ya apuntando a los despliegues (`base_auth`, `base_gestion`, `base_reportes`) y la variable `token`. Incluye casos correctos y de error (401, 400, 404, 409).
 
 Flujo de prueba sugerido:
 1. `Registro` → revisa el correo → `Verificar` con el código → `Login` → copia el `token` a la variable de colección.
@@ -236,7 +246,17 @@ Flujo de prueba sugerido:
 
 ## Evidencias
 
-Las capturas van en `docs/evidencias/` (rama main): despliegue de cada servicio con su rama, correo de verificación recibido, ingreso con Google y con Facebook, una operación de cada recurso, errores controlados y el reporte descargado. El PDF de ejemplo generado por el sistema desplegado va en `docs/reporte_ejemplo.pdf`.
+Las capturas van en `docs/evidencias/` (rama main): despliegue de cada servicio con su rama, correo de verificación recibido, ingreso con Google, una operación de cada recurso, errores controlados y el reporte descargado. El PDF de ejemplo generado por el sistema desplegado va en `docs/reporte_ejemplo.pdf`.
+
+## Verificación local realizada
+
+El 2026-12-05 se probaron los tres servicios en local contra la base de datos de Supabase:
+
+- Autenticación: registro, correo con código (EmailJS), 5 intentos fallidos y bloqueo, reenvío, verificación por código, verificación por enlace de 24 h, login, perfil con y sin token, clave incorrecta.
+- Gestión: listado y detalle de personas, creación, actualización parcial (`PUT`), fecha futura rechazada, borrado lógico, teléfonos (tipo `Otro`), redes y perfiles, errores 400/401/404/409.
+- Reportes: PDF con token y 401 sin token; el PDF se genera desde los datos que reportes pide a gestión por HTTPS.
+
+Facebook se eliminó del código, del frontend, de los scripts SQL y de la documentación.
 
 ## Integración con React Native
 
