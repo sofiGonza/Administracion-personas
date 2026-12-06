@@ -2,8 +2,10 @@
 // Organizacion por capas: rutas -> middleware -> controladores -> services -> modelos.
 const express = require('express');
 const cors = require('cors');
+const swaggerUi = require('swagger-ui-express');
 const environment = require('./environment');
 const rutas = require('../routes');
+const openapi = require('../docs/openapi');
 const errorHandler = require('../middleware/errorHandler');
 
 const app = express();
@@ -16,6 +18,11 @@ app.use(express.json());
 app.get('/', (req, res) => {
   res.json({ servicio: 'srv-gestion', mensaje: 'Microservicio de gestion de personal funcionando correctamente' });
 });
+
+// Documentacion interactiva (Swagger UI) y especificacion OpenAPI en JSON.
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(openapi, { customSiteTitle: 'API Gestion de personal' }));
+app.get('/api-docs.json', (req, res) => res.json(openapi));
+app.get('/docs', (req, res) => res.redirect('/api-docs/'));
 
 app.use('/api', rutas);
 
