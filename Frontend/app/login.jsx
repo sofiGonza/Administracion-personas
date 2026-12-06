@@ -1,19 +1,29 @@
 // Pantalla de inicio de sesión: correo/contraseña + Google.
 // Diseño sobrio empresarial: tarjeta centrada sobre fondo corporativo.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import axios from 'axios';
+import { useRouter } from 'expo-router';
 import { useAuth } from '../src/provides/AuthContext';
 import { mensajeDeError } from '../src/provides/apiClient';
 import { API_AUTH } from '../src/config';
 import { colores, radios, tipografia } from '../src/theme/tokens';
 
 export default function Login() {
-  const { iniciarSesion } = useAuth();
+  const { iniciarSesion, isSession } = useAuth();
+  const router = useRouter();
   const [correo, setCorreo] = useState('');
   const [password, setPassword] = useState('');
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState('');
+
+  // Si ya hay una sesión guardada (o el login acaba de completarse), salimos del
+  // login y entramos a las pestañas. Sin esto la app se quedaba en esta pantalla.
+  useEffect(() => {
+    if (isSession) {
+      router.replace('/(tabs)');
+    }
+  }, [isSession, router]);
 
   async function entrar() {
     setError('');

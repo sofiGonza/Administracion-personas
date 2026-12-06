@@ -13,6 +13,7 @@ Backend en **Node.js + Express** con arquitectura de **microservicios** para adm
 - [Variables de entorno](#variables-de-entorno-por-rama-de-servicio)
 - [Configuración de Google y EmailJS](#configuración-de-google-y-emailjs)
 - [Paquete usado para el PDF](#paquete-usado-para-el-pdf)
+- [Documentación interactiva (Swagger)](#documentación-interactiva-swagger)
 - [Tabla de endpoints](#tabla-de-endpoints)
 - [Patrones de diseño](#tabla-de-patrones-de-diseño)
 - [Scripts SQL](#scripts-sql)
@@ -63,9 +64,9 @@ Backend en **Node.js + Express** con arquitectura de **microservicios** para adm
 | `srv-reportes` | ✅ Funcional | PDF generado desde los datos de gestión; 401 sin token |
 | Base de datos (Supabase) | ✅ Actualizada | Esquemas, restricciones y datos de ejemplo sincronizados |
 | Frontend (Expo) | ✅ Desplegable | Facebook retirado, tipo de teléfono `Otro`, consumo de las tres APIs y build web listo para Render/Vercel/Netlify |
-| Documentación y evidencias | ✅ Completa | README, `PROMPT.md`, SQL, Postman y capturas |
+| Documentación y evidencias | ✅ Completa | README, `PROMPT.md`, Swagger UI en cada servicio, SQL, Postman y capturas |
 
-Última verificación: **2026-12-05**, en local y contra los tres servicios desplegados en Render. Detalle en [Verificación realizada](#verificación-realizada).
+Última verificación: **2026-12-06**, en local y contra los tres servicios desplegados en Render. Detalle en [Verificación realizada](#verificación-realizada).
 
 ## Qué se trabajó
 
@@ -77,7 +78,7 @@ Backend en **Node.js + Express** con arquitectura de **microservicios** para adm
 - Base de datos Supabase alineada con el código: `UNIQUE(nombre)` en redes sociales, `CHECK` de tipos de teléfono y de proveedores OAuth.
 - Corrección de errores reales detectados en pruebas: IDs numéricos en perfiles sociales, duplicados de redes sociales, serialización de fechas, verificación por enlace y conteo de intentos.
 - Frontend: pantalla de login sin Facebook, catálogo de teléfonos con `Otro`, configuración de URLs locales/producción y build web estático (`npm run build:web`).
-- Documentación: README, `PROMPT.md`, `Frontend/DEPLOY.md`, Postman con URLs reales, scripts SQL y capturas de evidencia.
+- Documentación: README, `PROMPT.md`, `Frontend/DEPLOY.md`, Swagger UI (`/api-docs`) en cada microservicio, Postman con URLs reales, scripts SQL y capturas de evidencia.
 
 El registro detallado de los prompts y del trabajo realizado está en **[`PROMPT.md`](PROMPT.md)**.
 
@@ -229,6 +230,25 @@ npm install pdfkit     # ya declarado en dependencies de la rama srv-reportes
 ```
 
 Genera el documento en memoria (Buffer) y lo responde directamente: no depende de archivos guardados en el servidor.
+
+## Documentación interactiva (Swagger)
+
+Cada microservicio publica **Swagger UI** con todos sus endpoints, métodos, parámetros, cuerpos de ejemplo y respuestas. También expone la especificación OpenAPI en JSON:
+
+| Servicio | Swagger UI local | Swagger UI desplegado | OpenAPI JSON |
+|---|---|---|---|
+| Autenticación | http://localhost:3001/api-docs | https://administracion-personas.onrender.com/api-docs | `/api-docs.json` |
+| Gestión | http://localhost:3000/api-docs | https://administracion-personas-1.onrender.com/api-docs | `/api-docs.json` |
+| Reportes | http://localhost:3002/api-docs | https://administracion-personas-reportes.onrender.com/api-docs | `/api-docs.json` |
+
+`/docs` redirige a `/api-docs/` en cada servicio.
+
+Cómo probar una ruta protegida:
+
+1. Abre el Swagger de autenticación y ejecuta `POST /api/auth/login` con `prueba@administracion.com` / `Clave123`.
+2. Copia el `token` de la respuesta.
+3. Abre el Swagger de gestión o reportes, pulsa **Authorize** y pega el token (sin la palabra `Bearer`).
+4. Ejecuta cualquier ruta con **Try it out**.
 
 ## Tabla de endpoints
 
@@ -388,6 +408,14 @@ Flujo de prueba sugerido:
 Las capturas están en `docs/evidencias/` (también en `Backend/docs/evidencias/`): despliegue de cada servicio con su rama, correo de verificación recibido, ingreso con Google, una operación de cada recurso, errores controlados y el reporte descargado. El PDF de ejemplo generado por el sistema está en `docs/reporte_ejemplo.pdf`.
 
 ## Verificación realizada
+
+El **2026-12-06** se verificó la documentación Swagger y el acceso desde el frontend:
+
+- Swagger UI responde 200 en los tres servicios y el JSON OpenAPI declara 10 rutas (autenticación), 12 (gestión) y 2 (reportes).
+- `GET /docs` redirige a `/api-docs/` en los tres servicios.
+- CORS devuelve `access-control-allow-origin: http://localhost:8081` aunque `CORS_ORIGIN` no incluya ese origen (los orígenes web por defecto se conservan).
+- Login en el navegador con `prueba@administracion.com` / `Clave123`: la app navega a las pestañas y muestra las 3 personas activas.
+- Descarga del reporte desde la pestaña **Reporte**: «Reporte descargado correctamente».
 
 El **2026-12-05** se probaron los tres servicios en local y desplegados contra la base de datos de Supabase:
 

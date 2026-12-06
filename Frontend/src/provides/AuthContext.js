@@ -30,15 +30,17 @@ export default function AuthProvider({ children }) {
     isLoginUser();
   }, []);
 
-  // Guarda sesión + token tras un login exitoso (correo o OAuth)
+  // Guarda sesión + token tras un login exitoso (correo o OAuth).
+  // La sesión en memoria se activa primero para que la navegación no dependa de
+  // que AsyncStorage funcione (en web puede fallar en modo privado).
   const iniciarSesion = async (cuenta, tokenRecibido) => {
+    setIsSession(cuenta);
+    setToken(tokenRecibido);
     try {
       await AsyncStorage.setItem(STORAGE_KEYS.session, JSON.stringify(cuenta));
       await AsyncStorage.setItem(STORAGE_KEYS.token, tokenRecibido);
-      setIsSession(cuenta);
-      setToken(tokenRecibido);
     } catch (error) {
-      console.error(error);
+      console.error('No fue posible persistir la sesión:', error);
     }
   };
 
