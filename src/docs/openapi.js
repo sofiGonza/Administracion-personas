@@ -6,7 +6,7 @@ const openapi = {
     title: 'Administración Personas — Autenticación',
     version: '1.0.0',
     description:
-      'Registro con verificación por correo (código de 6 dígitos o enlace), inicio de sesión con correo/contraseña y Google OAuth 2.0. Emite el JWT que usan los servicios de gestión y reportes.'
+      'Registro con verificación por correo (código de 6 dígitos o enlace), inicio de sesión con correo/contraseña y Google OAuth 2.0. Emite el JWT que usan los servicios de gestión y reportes. Para probar /api/auth/perfil: ejecuta POST /api/auth/login con prueba@administracion.com / Clave123, copia el valor de "token", pulsa Authorize y pégalo sin la palabra Bearer.'
   },
   servers: [{ url: '/', description: 'Este mismo servicio (local o Render)' }],
   tags: [
@@ -331,7 +331,8 @@ const openapi = {
         type: 'http',
         scheme: 'bearer',
         bearerFormat: 'JWT',
-        description: 'Token devuelto por POST /api/auth/login o POST /api/auth/oauth/token'
+        description:
+          'Pega solo el JWT devuelto por POST /api/auth/login o POST /api/auth/oauth/token. Swagger agrega el prefijo Bearer automáticamente; no lo escribas dos veces.'
       }
     },
     schemas: {

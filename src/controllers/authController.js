@@ -5,6 +5,7 @@ const cuentaService = require('../services/cuentaService');
 const oauthService = require('../services/oauthService');
 const environment = require('../config/environment');
 const jwt = require('jsonwebtoken');
+const { extraerToken } = require('../middleware/authMiddleware');
 const { crearError } = require('../utils/helpers');
 
 // POST /api/auth/registro -> 201 y envio de la verificacion. 409 si el correo ya existe.
@@ -64,15 +65,14 @@ async function login(req, res, next) {
 // Middleware local que verifica el propio token del servicio (numeral 4.4).
 async function perfil(req, res, next) {
   try {
-    const encabezado = req.headers.authorization || '';
-    const partes = encabezado.split(' ');
-    if (partes.length !== 2 || partes[0] !== 'Bearer' || !partes[1]) {
+    const token = extraerToken(req);
+    if (!token) {
       throw crearError('Token no proporcionado', 401);
     }
 
     let payload;
     try {
-      payload = jwt.verify(partes[1], environment.jwt.secret, { algorithms: ['HS256'] });
+      payload = jwt.verify(token, environment.jwt.secret, { algorithms: ['HS256'] });
     } catch {
       throw crearError('Token invalido o expirado', 401);
     }

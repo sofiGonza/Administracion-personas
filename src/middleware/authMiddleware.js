@@ -5,13 +5,20 @@ const jwt = require('jsonwebtoken');
 const environment = require('../config/environment');
 
 function extraerToken(req) {
-  const encabezado = req.headers.authorization || '';
-  // Formato esperado: "Bearer <token>"
-  const partes = encabezado.split(' ');
-  if (partes.length !== 2 || partes[0] !== 'Bearer' || !partes[1]) {
+  const encabezado = (req.headers.authorization || '').trim();
+  // El esquema HTTP es case-insensitive. Se toleran espacios extra, comillas y
+  // el prefijo "Bearer" repetido, errores frecuentes al pegar el token en
+  // Swagger o Postman. Un token valido sigue pasando sin cambios.
+  const coincidencia = encabezado.match(/^Bearer\s+(.+)$/i);
+  if (!coincidencia) {
     return null;
   }
-  return partes[1];
+  const token = coincidencia[1]
+    .trim()
+    .replace(/^Bearer\s+/i, '')
+    .trim()
+    .replace(/^["']|["']$/g, '');
+  return token || null;
 }
 
 function verificarToken(req, res, next) {
@@ -37,4 +44,4 @@ function verificarToken(req, res, next) {
   }
 }
 
-module.exports = { verificarToken };
+module.exports = { verificarToken, extraerToken };
