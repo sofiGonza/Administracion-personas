@@ -23,6 +23,18 @@ function origenesPermitidos() {
   return lista.includes('*') ? '*' : lista;
 }
 
+// URL a la que vuelve el navegador despues de elegir la cuenta de Google.
+// Debe ser el frontend web (recibe ?codigo=... y lo canjea por el JWT).
+// Si APP_REDIRECT_URL quedo con la ruta antigua de prueba (/api/auth/oauth/resultado),
+// se usa el frontend desplegado para que el ingreso termine dentro de la app.
+function urlRedireccionApp() {
+  const configurada = (process.env.APP_REDIRECT_URL || '').trim();
+  if (configurada && !configurada.includes('/api/auth/oauth/resultado')) {
+    return configurada;
+  }
+  return (process.env.FRONTEND_URL || 'https://administracion-personas-frontend.onrender.com').replace(/\/+$/, '');
+}
+
 const environment = {
   db: {
     url: process.env.DATABASE_URL || '',
@@ -49,7 +61,7 @@ const environment = {
   // URL publica del servicio: se usa para armar el enlace de verificacion de 24 h.
   // Render la inyecta automaticamente como RENDER_EXTERNAL_URL.
   authPublicUrl: (process.env.AUTH_PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || 'http://localhost:3001').replace(/\/+$/, ''),
-  appRedirectUrl: process.env.APP_REDIRECT_URL || 'http://localhost:3001/api/auth/oauth/resultado',
+  appRedirectUrl: urlRedireccionApp(),
   cors: {
     origin: origenesPermitidos()
   }
