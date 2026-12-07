@@ -45,6 +45,21 @@ https://administracion-personas-frontend.onrender.com
 Si Render asigna otro dominio, actualízalo en el paso de CORS y, si cambias los
 servicios, en `Frontend/src/config.js`.
 
+## Ingreso con Google
+
+El botón **Continuar con Google** abre la selección de cuenta y, al elegir una,
+regresa al frontend con un código de un solo uso. Para que funcione en producción:
+
+1. En el servicio **autenticación** de Render define:
+   `APP_REDIRECT_URL=https://administracion-personas-frontend.onrender.com`
+2. En Google Cloud Console, la **redirect URI** sigue siendo la del backend:
+   `https://administracion-personas.onrender.com/api/auth/google/callback`
+3. El frontend canjea el código en `POST /api/auth/oauth/token` y entra a las
+   pestañas automáticamente.
+
+En local, `APP_REDIRECT_URL=http://localhost:8081` y la redirect URI de Google es
+`http://localhost:3001/api/auth/google/callback`.
+
 ## CORS en los tres microservicios
 
 El navegador exige que autenticación, gestión y reportes permitan el origen del
@@ -97,7 +112,8 @@ usar `CORS_ORIGIN=*`, pero lo recomendable es dejar solo los orígenes reales.
 
 1. Abre la URL del frontend y comprueba que carga la pantalla de login.
 2. Ingresa con `prueba@administracion.com` / `Clave123` (cuenta verificada): debe
-   entrar a las pestañas, no quedarse en el login.
+   entrar a las pestañas, no quedarse en el login. Prueba también **Continuar con
+   Google**: debe mostrar la selección de cuenta y entrar a las pestañas al elegirla.
 3. Verifica que el inicio muestre el resumen de personas.
 4. Entra a **Personas**, **Teléfonos** y **Redes**; crea o consulta un registro.
 5. Descarga el **reporte PDF** desde Inicio.

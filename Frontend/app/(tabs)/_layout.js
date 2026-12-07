@@ -3,6 +3,7 @@
 // Estilo sobrio empresarial: superficie blanca, azul profundo al activarse.
 import { Tabs } from 'expo-router';
 import { useEffect } from 'react';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useRouter, useSegments } from 'expo-router';
 import { colores } from '../../src/theme/tokens';
 import { useAuth } from '../../src/provides/AuthContext';
@@ -19,6 +20,19 @@ export default function TabsLayout() {
       router.replace('/login');
     }
   }, [isSession, segmentos]);
+
+  // Mientras se restaura la sesión (o se canjea el código de Google) no se
+  // muestran las pestañas ni se disparan consultas sin token.
+  if (isSession === null) {
+    return (
+      <View style={styles.cargando}>
+        <ActivityIndicator color={colores.primario} />
+      </View>
+    );
+  }
+  if (isSession === false) {
+    return null;
+  }
 
   return (
     <Tabs
@@ -79,3 +93,12 @@ export default function TabsLayout() {
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  cargando: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colores.fondo
+  }
+});

@@ -75,7 +75,7 @@ export default function Inicio() {
         </View>
         <View style={[styles.cardResumen, { backgroundColor: colores.acentoSuave }]}>
           <Text style={styles.numeroResumen}>{personas.length - activas}</Text>
-          <Text style={styles.etiquetaResumen}>Inactivas</Text>
+          <Text style={styles.etiquetaResumen}>Personas inactivas</Text>
         </View>
       </View>
 
@@ -103,17 +103,34 @@ export default function Inicio() {
           data={personas.slice(0, 5)}
           keyExtractor={item => String(item.id)}
           ListEmptyComponent={<Text style={styles.vacio}>Sin personas registradas aún.</Text>}
-          renderItem={({ item }) => (
-            <View style={styles.cardPersona}>
-              <View style={styles.lineaDecorativa} />
-              <View style={{ flex: 1 }}>
-                <Text style={styles.nombrePersona}>{item.nombreCompleto}</Text>
-                <Text style={styles.detallePersona}>
-                  {item.ciudadDomicilio} · {item.edad} años
-                </Text>
+          renderItem={({ item }) => {
+            const activa = item.estado === 1;
+            return (
+              <View style={styles.cardPersona}>
+                <View style={[styles.lineaDecorativa, !activa && styles.lineaInactiva]} />
+                <View style={{ flex: 1 }}>
+                  <View style={styles.filaNombre}>
+                    <Text style={[styles.nombrePersona, !activa && styles.nombreInactiva]}>
+                      {item.nombreCompleto}
+                    </Text>
+                    <View style={[styles.insignia, activa ? styles.insigniaActiva : styles.insigniaInactiva]}>
+                      <Text
+                        style={[
+                          styles.textoInsignia,
+                          activa ? styles.textoInsigniaActiva : styles.textoInsigniaInactiva
+                        ]}
+                      >
+                        {activa ? 'Activa' : 'Inactiva'}
+                      </Text>
+                    </View>
+                  </View>
+                  <Text style={styles.detallePersona}>
+                    {item.ciudadDomicilio} · {item.edad} años
+                  </Text>
+                </View>
               </View>
-            </View>
-          )}
+            );
+          }}
         />
       )}
     </View>
@@ -209,10 +226,45 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     marginRight: 12
   },
+  filaNombre: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8
+  },
   nombrePersona: {
+    flex: 1,
     fontSize: 15,
     fontWeight: '700',
     color: colores.texto
+  },
+  nombreInactiva: {
+    color: colores.textoSuave,
+    fontWeight: '600'
+  },
+  lineaInactiva: {
+    backgroundColor: colores.textoSuave
+  },
+  insignia: {
+    paddingVertical: 2,
+    paddingHorizontal: 8,
+    borderRadius: radios.chip
+  },
+  insigniaActiva: {
+    backgroundColor: colores.exitoSuave
+  },
+  insigniaInactiva: {
+    backgroundColor: colores.peligroSuave
+  },
+  textoInsignia: {
+    fontSize: 10,
+    fontWeight: '700',
+    textTransform: 'uppercase'
+  },
+  textoInsigniaActiva: {
+    color: colores.exito
+  },
+  textoInsigniaInactiva: {
+    color: colores.peligro
   },
   detallePersona: {
     fontSize: 12,

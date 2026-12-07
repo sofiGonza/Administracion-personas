@@ -177,7 +177,7 @@ El esquema `miapp://auth` está configurado en `app.json` para el regreso del OA
 | `EMAILJS_SERVICE_ID`, `EMAILJS_TEMPLATE_ID`, `EMAILJS_PUBLIC_KEY`, `EMAILJS_PRIVATE_KEY` | Credenciales de EmailJS (Account → Security → permitir peticiones que no son de navegador) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | Credenciales OAuth de Google Cloud Console |
 | `AUTH_PUBLIC_URL` | URL pública del servicio para armar el enlace de verificación de 24 h (en Render se usa `RENDER_EXTERNAL_URL` automáticamente) |
-| `APP_REDIRECT_URL` | A dónde redirige el callback con el código de un solo uso |
+| `APP_REDIRECT_URL` | URL del frontend a la que vuelve Google con el código de un solo uso (en Render: `https://administracion-personas-frontend.onrender.com`; en local: `http://localhost:8081`) |
 | `CORS_ORIGIN` | Orígenes permitidos separados por coma |
 
 ### srv-gestion (rama srv-gestion)
@@ -202,7 +202,7 @@ El esquema `miapp://auth` está configurado en `app.json` para el regreso del OA
 ### Google (Google Cloud Console)
 
 1. Crea un proyecto y en **APIs & Services → Credentials** crea un **OAuth client ID** de tipo *Web application*.
-2. Registra la dirección de retorno del servicio desplegado: `https://TU-SERVICIO/api/auth/google/callback` (agrega también la de local si pruebas con túnel HTTPS).
+2. Registra la dirección de retorno **del backend**: `https://TU-SERVICIO/api/auth/google/callback` (agrega también la de local si pruebas con túnel HTTPS). No cambies esta URL por la del frontend: Google vuelve al backend y el backend redirige al frontend con el código de un solo uso.
 3. Agrega tu correo como **usuario de prueba** (OAuth consent screen en modo Testing).
 4. Copia Client ID y Client Secret a las variables `GOOGLE_*` del panel del servicio.
 
@@ -216,10 +216,17 @@ El esquema `miapp://auth` está configurado en `app.json` para el regreso del OA
 3. Copia Service ID, Template ID, Public Key y Private Key a las variables `EMAILJS_*`.
 4. El plan gratuito permite 200 envíos al mes y 1 petición por segundo; cuida la cuota.
 
-### APP_REDIRECT_URL (entrega y app)
+### APP_REDIRECT_URL (ingreso con Google)
 
-- **Para la entrega**: apunta a la ruta propia `https://TU-SERVICIO/api/auth/oauth/resultado`, que muestra el código recibido y permite probar el flujo desde el navegador.
-- **Para la revisión con React Native**: cámbiala al enlace profundo de la app (ej. `miapp://auth`).
+Debe apuntar al **frontend**, que recibe `?codigo=...` y lo canjea por el JWT:
+
+- **Frontend desplegado:** `https://administracion-personas-frontend.onrender.com`
+- **Frontend local:** `http://localhost:8081`
+- **App móvil:** el enlace profundo, ej. `miapp://auth`
+
+Flujo completo: el botón **Continuar con Google** abre la selección de cuenta de Google (`prompt=select_account`); al elegir una cuenta, Google vuelve al callback del backend, el backend genera un código de un solo uso y redirige al frontend; el frontend canjea el código en `POST /api/auth/oauth/token`, guarda la sesión y entra a las pestañas.
+
+Si `APP_REDIRECT_URL` quedó con la ruta antigua `/api/auth/oauth/resultado`, el servicio usa automáticamente el frontend desplegado para que el ingreso termine dentro de la app.
 
 ## Paquete usado para el PDF
 
@@ -275,7 +282,7 @@ Reglas: contraseña mínimo 8 caracteres con mayúscula, minúscula y número; e
 
 | Método y ruta | Descripción |
 |---|---|
-| `GET /api/usuarios` | Lista las personas **activas** (resumen) |
+| `GET /api/usuarios` | Lista **todas** las personas (activas e inactivas), con su `estado` |
 | `GET /api/usuarios/:id` | Detalle con teléfonos y perfiles sociales |
 | `POST /api/usuarios` | Crea una persona (edad calculada en el servidor) |
 | `PUT /api/usuarios/:id` | Actualiza datos personales (acepta actualización parcial) |
@@ -452,5 +459,5 @@ Facebook se eliminó del código, del frontend, de los scripts SQL y de la docum
 - Respuestas en JSON (excepto el PDF y las redirecciones de OAuth).
 - Sesión por encabezado `Authorization: Bearer <token>` (sin cookies).
 - Mismo formato de error en los tres servicios.
-- Direcciones configurables por variables de entorno; en la app usa un enlace profundo (ej. `miapp://auth`) como `APP_REDIRECT_URL` en la revisión.
+- Direcciones configurables por variables de entorno. En web, `APP_REDIRECT_URL` apunta al frontend y este canjea el `codigo` por el JWT; en móvil se usa un enlace profundo (ej. `miapp://auth`).
 - La misma app corre en **web** (`expo start --web` / `npm run build:web`) y en Android/iOS. En web, el sitio debe permitir el origen en `CORS_ORIGIN` y el hosting necesita el rewrite a `index.html`.

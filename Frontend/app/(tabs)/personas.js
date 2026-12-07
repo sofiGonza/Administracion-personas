@@ -96,7 +96,8 @@ export default function Personas() {
     }
   }
 
-  // Borrado lógico: la persona queda con estado 0 y desaparece de los listados
+  // Borrado lógico: la persona queda con estado 0, sigue en la lista como
+  // inactiva y se suma al contador de personas inactivas del inicio.
   async function desactivar(id) {
     try {
       const cliente = crearCliente(API_GESTION, token);
@@ -123,28 +124,47 @@ export default function Personas() {
         ListEmptyComponent={
           cargando ? <Text style={styles.vacio}>Cargando...</Text> : <Text style={styles.vacio}>Sin personas registradas.</Text>
         }
-        renderItem={({ item }) => (
-          <View style={styles.card}>
-            <View style={styles.linea} />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.nombre}>{item.nombreCompleto}</Text>
-              <Text style={styles.detalle}>
-                {item.ciudadDomicilio} · {item.edad} años · Nac. {item.fechaNacimiento}
-              </Text>
-              <View style={styles.acciones}>
-                <Pressable style={({ pressed }) => [styles.chip, pressed && styles.chipPresionado]} onPress={() => abrirEditar(item)}>
-                  <Text style={[styles.textoChip, { color: colores.primario }]}>Editar</Text>
-                </Pressable>
-                <Pressable
-                  style={({ pressed }) => [styles.chip, { backgroundColor: colores.peligroSuave }, pressed && styles.chipPresionado]}
-                  onPress={() => desactivar(item.id)}
-                >
-                  <Text style={[styles.textoChip, { color: colores.peligro }]}>Desactivar</Text>
-                </Pressable>
+        renderItem={({ item }) => {
+          const activa = item.estado === 1;
+          return (
+            <View style={styles.card}>
+              <View style={[styles.linea, !activa && styles.lineaInactiva]} />
+              <View style={{ flex: 1 }}>
+                <View style={styles.filaNombre}>
+                  <Text style={[styles.nombre, !activa && styles.nombreInactiva]}>
+                    {item.nombreCompleto}
+                  </Text>
+                  <View style={[styles.insignia, activa ? styles.insigniaActiva : styles.insigniaInactiva]}>
+                    <Text
+                      style={[
+                        styles.textoInsignia,
+                        activa ? styles.textoInsigniaActiva : styles.textoInsigniaInactiva
+                      ]}
+                    >
+                      {activa ? 'Activa' : 'Inactiva'}
+                    </Text>
+                  </View>
+                </View>
+                <Text style={styles.detalle}>
+                  {item.ciudadDomicilio} · {item.edad} años · Nac. {item.fechaNacimiento}
+                </Text>
+                <View style={styles.acciones}>
+                  <Pressable style={({ pressed }) => [styles.chip, pressed && styles.chipPresionado]} onPress={() => abrirEditar(item)}>
+                    <Text style={[styles.textoChip, { color: colores.primario }]}>Editar</Text>
+                  </Pressable>
+                  {activa ? (
+                    <Pressable
+                      style={({ pressed }) => [styles.chip, { backgroundColor: colores.peligroSuave }, pressed && styles.chipPresionado]}
+                      onPress={() => desactivar(item.id)}
+                    >
+                      <Text style={[styles.textoChip, { color: colores.peligro }]}>Desactivar</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
               </View>
             </View>
-          </View>
-        )}
+          );
+        }}
       />
 
       <Pressable style={styles.botonFlotante} onPress={abrirCrear}>
@@ -210,10 +230,45 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     marginRight: 12
   },
+  filaNombre: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8
+  },
   nombre: {
+    flex: 1,
     fontSize: 15,
     fontWeight: '700',
     color: colores.texto
+  },
+  nombreInactiva: {
+    color: colores.textoSuave,
+    fontWeight: '600'
+  },
+  lineaInactiva: {
+    backgroundColor: colores.textoSuave
+  },
+  insignia: {
+    paddingVertical: 2,
+    paddingHorizontal: 8,
+    borderRadius: radios.chip
+  },
+  insigniaActiva: {
+    backgroundColor: colores.exitoSuave
+  },
+  insigniaInactiva: {
+    backgroundColor: colores.peligroSuave
+  },
+  textoInsignia: {
+    fontSize: 10,
+    fontWeight: '700',
+    textTransform: 'uppercase'
+  },
+  textoInsigniaActiva: {
+    color: colores.exito
+  },
+  textoInsigniaInactiva: {
+    color: colores.peligro
   },
   detalle: {
     fontSize: 12,

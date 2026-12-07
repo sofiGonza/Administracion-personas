@@ -1,7 +1,7 @@
 // Pantalla de inicio de sesión: correo/contraseña + Google.
 // Diseño sobrio empresarial: tarjeta centrada sobre fondo corporativo.
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import axios from 'axios';
 import { useRouter } from 'expo-router';
 import { useAuth } from '../src/provides/AuthContext';
@@ -10,7 +10,7 @@ import { API_AUTH } from '../src/config';
 import { colores, radios, tipografia } from '../src/theme/tokens';
 
 export default function Login() {
-  const { iniciarSesion, isSession } = useAuth();
+  const { iniciarSesion, isSession, errorOAuth, limpiarErrorOAuth } = useAuth();
   const router = useRouter();
   const [correo, setCorreo] = useState('');
   const [password, setPassword] = useState('');
@@ -27,6 +27,7 @@ export default function Login() {
 
   async function entrar() {
     setError('');
+    limpiarErrorOAuth();
     setCargando(true);
     try {
       const respuesta = await axios.post(`${API_AUTH}/api/auth/login`, { correo, password });
@@ -38,10 +39,16 @@ export default function Login() {
     }
   }
 
-  // Ingreso OAuth con Google: abre el navegador del proveedor. El callback del
-  // backend redirige a miapp://auth?codigo=... (enlace profundo en app.json).
+  // Ingreso OAuth con Google: en web se navega en la misma pestaña y el callback
+  // vuelve al frontend con ?codigo=..., que AuthContext canjea por el JWT.
+  // En móvil se abre el navegador y se regresa por el enlace profundo de la app.
   function ingresoGoogle() {
+    limpiarErrorOAuth();
     const url = `${API_AUTH}/api/auth/google`;
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      window.location.assign(url);
+      return;
+    }
     Linking.openURL(url).catch(() => setError('No fue posible abrir el navegador de inicio de sesión'));
   }
 
@@ -76,7 +83,7 @@ export default function Login() {
           secureTextEntry
         />
 
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {error || errorOAuth ? <Text style={styles.error}>{error || errorOAuth}</Text> : null}
 
         <Pressable style={({ pressed }) => [styles.boton, pressed && styles.botonPresionado]} onPress={entrar} disabled={cargando}>
           {cargando ? <ActivityIndicator color="#fff" /> : <Text style={styles.textoBoton}>Entrar</Text>}
