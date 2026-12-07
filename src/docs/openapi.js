@@ -6,7 +6,7 @@ const openapi = {
     title: 'Administración Personas — Reportes',
     version: '1.0.0',
     description:
-      'Genera el reporte PDF del personal consultando a srv-gestion por HTTPS. No tiene base de datos propia y exige el JWT emitido por srv-autenticacion.'
+      'Genera el reporte PDF del personal consultando a srv-gestion por HTTPS. No tiene base de datos propia y exige el JWT emitido por srv-autenticacion. Para autorizar: obtén el token en el Swagger de autenticación (POST /api/auth/login con prueba@administracion.com / Clave123), pulsa Authorize y pega SOLO el token; Swagger agrega el prefijo Bearer automáticamente.'
   },
   servers: [{ url: '/', description: 'Este mismo servicio (local o Render)' }],
   tags: [
@@ -80,7 +80,8 @@ const openapi = {
         type: 'http',
         scheme: 'bearer',
         bearerFormat: 'JWT',
-        description: 'Token devuelto por srv-autenticacion (POST /api/auth/login)'
+        description:
+          'Pega solo el JWT devuelto por srv-autenticacion (POST /api/auth/login). Swagger agrega el prefijo Bearer automáticamente; no lo escribas dos veces.'
       }
     },
     schemas: {
