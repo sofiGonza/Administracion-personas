@@ -4,7 +4,8 @@ const PersonaService = require('../services/personaService');
 
 const personaService = new PersonaService();
 
-// GET /api/usuarios -> lista las personas activas (vista resumen, sin relaciones)
+// GET /api/usuarios -> lista todas las personas, activas e inactivas
+// (vista resumen, sin relaciones; las inactivas conservan su estado = 0)
 async function listar(req, res, next) {
   try {
     const personas = await personaService.listar();
