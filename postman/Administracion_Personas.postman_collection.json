@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Administración Personas — Backend",
-    "description": "Colección para probar los tres microservicios desplegados. Antes de usar: 1) ajusta las variables base_auth, base_gestion y base_reportes con las direcciones reales; 2) ejecuta Registro -> Verificar -> Login y copia el token devuelto a la variable {{token}} (o hazlo automatico en la pestana Tests del Login).",
+    "description": "Colección para probar los tres microservicios desplegados. Antes de usar: 1) verifica las variables base_auth, base_gestion y base_reportes; 2) ejecuta Login (correcto) con prueba@administracion.com / Clave123. El token se guarda automáticamente en {{token}}. No agregues la palabra Bearer a la variable: la colección ya la envía en el encabezado Authorization.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -9,8 +9,25 @@
     { "key": "base_gestion", "value": "https://administracion-personas-1.onrender.com" },
     { "key": "base_reportes", "value": "https://administracion-personas-reportes.onrender.com" },
     { "key": "token", "value": "" },
-    { "key": "correo", "value": "cuenta.prueba@ejemplo.com" },
+    { "key": "correo", "value": "prueba@administracion.com" },
     { "key": "password", "value": "Clave123" }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const nombre = (pm.info.requestName || '').toLowerCase();",
+          "const ruta = (pm.request.url ? pm.request.url.toString() : '').toLowerCase();",
+          "const protegida = ['/api/usuarios','/api/telefonos','/api/redes-sociales','/api/perfiles-sociales','/api/reportes','/api/auth/perfil'].some(r => ruta.includes(r));",
+          "const esperaSinToken = nombre.includes('sin token') || nombre.includes('error');",
+          "if (protegida && !esperaSinToken && !pm.collectionVariables.get('token')) {",
+          "  throw new Error('Falta el token. Ejecuta primero Login (correcto) en la carpeta 1. Autenticacion.');",
+          "}"
+        ]
+      }
+    }
   ],
   "item": [
     {
@@ -88,9 +105,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.response.code === 200) {",
+                  "pm.test('Login exitoso y token guardado', function () {",
+                  "  pm.response.to.have.status(200);",
                   "  const cuerpo = pm.response.json();",
-                  "  if (cuerpo.token) { pm.collectionVariables.set('token', cuerpo.token); }",
+                  "  pm.expect(cuerpo.token).to.be.a('string');",
+                  "  pm.expect(cuerpo.token.length).to.be.above(20);",
+                  "  pm.collectionVariables.set('token', cuerpo.token);",
+                  "});",
+                  "if (pm.response.code !== 200) {",
+                  "  pm.collectionVariables.set('token', '');",
                   "}"
                 ]
               }
@@ -211,7 +234,7 @@
           }
         },
         {
-          "name": "Personas - listar (activas)",
+          "name": "Personas - listar (activas e inactivas)",
           "request": {
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],

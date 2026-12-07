@@ -253,9 +253,11 @@ Cada microservicio publica **Swagger UI** con todos sus endpoints, métodos, par
 Cómo probar una ruta protegida:
 
 1. Abre el Swagger de autenticación y ejecuta `POST /api/auth/login` con `prueba@administracion.com` / `Clave123`.
-2. Copia el `token` de la respuesta.
-3. Abre el Swagger de gestión o reportes, pulsa **Authorize** y pega el token (sin la palabra `Bearer`).
+2. Copia el valor de `token` (solo el texto que empieza con `eyJ...`).
+3. Abre el Swagger de gestión o reportes, pulsa **Authorize** y pega **solo el token**. No escribas `Bearer` ni comillas: Swagger agrega el prefijo automáticamente.
 4. Ejecuta cualquier ruta con **Try it out**.
+
+> El backend tolera espacios, comillas y un `Bearer` repetido al pegar el token, pero la forma correcta sigue siendo pegar únicamente el JWT.
 
 ## Tabla de endpoints
 
@@ -404,11 +406,15 @@ Si publicás el frontend con otro dominio (Vercel, Netlify, dominio propio o un 
 
 En `postman/` de esta rama está la colección exportada (`Administracion_Personas.postman_collection.json`), con variables de colección ya apuntando a los despliegues (`base_auth`, `base_gestion`, `base_reportes`) y la variable `token`. Incluye casos correctos y de error (401, 400, 404, 409).
 
+La colección trae `correo=prueba@administracion.com` y `password=Clave123`. El request **Login (correcto)** guarda el token automáticamente en `{{token}}`; no lo copies a mano. Si el login falla, el script limpia el token anterior para que no quede un token vencido.
+
 Flujo de prueba sugerido:
 
-1. `Registro` → revisa el correo → `Verificar` con el código → `Login` → copia el `token` a la variable de colección.
-2. Con el token: crea redes, personas, teléfonos y perfiles; prueba los errores 400/404/409.
+1. Ejecuta `Login (correcto)`. El token queda guardado en `{{token}}`; si vas a usar una cuenta nueva, primero `Registro` → `Verificar`.
+2. Con el token: lista, crea y actualiza personas, teléfonos, redes y perfiles; prueba los errores 400/404/409.
 3. `Reporte de personas` → *Send and Download* para guardar el PDF.
+
+> Si un request protegido se ejecuta sin token, la colección se detiene con el mensaje **“Falta el token. Ejecuta primero Login (correcto)”** en lugar de enviar un token viejo.
 
 ## Evidencias
 
@@ -444,8 +450,10 @@ Facebook se eliminó del código, del frontend, de los scripts SQL y de la docum
 
 | Síntoma | Causa probable | Solución |
 |---|---|---|
-| `401 Token no proporcionado` | Falta el header `Authorization` | Envía `Authorization: Bearer <token>` |
-| `401 Token invalido` | `JWT_SECRET` distinto entre servicios | Usa la misma clave en autenticación, gestión y reportes |
+| `401 Token no proporcionado` | Falta el header `Authorization` o se envió `Bearer` sin token | Envía `Authorization: Bearer <token>` |
+| `401 Token invalido` | Token vencido, token viejo de Postman o `JWT_SECRET` distinto entre servicios | Vuelve a ejecutar `Login (correcto)` y usa el token nuevo; si persiste, usa la misma clave en autenticación, gestión y reportes |
+| `401 Token invalido` al pegar en Swagger | Se pegó el token con `Bearer` o con comillas | Pega solo el JWT; Swagger agrega `Bearer` automáticamente |
+| Postman usa un token viejo | El login se ejecutó con el correo de ejemplo que no existe | Usa `prueba@administracion.com` / `Clave123`; la colección ya trae esas credenciales y limpia el token si el login falla |
 | `503 El servicio de gestion de personal no responde` | Reportes no encuentra gestión o el servicio está dormido | Configura `GESTION_URL`, abre primero la URL de gestión y reintenta |
 | `503 No fue posible enviar el correo` | Credenciales EmailJS o peticiones de servidor desactivadas | Revisa `EMAILJS_*` y **Account → Security** |
 | Error de CORS en la app o en el frontend web | Origen no permitido | Agrega la URL de la app/sitio en `CORS_ORIGIN` de los tres servicios |
