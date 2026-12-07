@@ -24,10 +24,15 @@ El código ya queda preparado así:
    los tres servicios de Render. Si quieres cambiar el dominio sin editar código,
    agrega `EXPO_PUBLIC_API_AUTH_URL_PROD`, `EXPO_PUBLIC_API_GESTION_URL_PROD` y
    `EXPO_PUBLIC_API_REPORTES_URL_PROD`.
-4. Cuando termine el primer despliegue, abre **Redirects/Rewrites** del sitio y agrega:
+4. **Obligatorio:** abre la pestaña **Redirects/Rewrites** del sitio y agrega:
    - **Source Path:** `/*`
    - **Destination Path:** `/index.html`
    - **Action:** `Rewrite`
+
+   > Render **no lee** `public/_redirects` (ese archivo solo lo usa Netlify).
+   > Sin esta regla, `/login`, `/personas` y las demás rutas internas devuelven
+   > **404** al abrirlas o al recargar. La portada `/` sí funciona porque sirve
+   > `index.html` directamente.
 5. (Opcional) En **Environment** define `NODE_VERSION=20.19.0` si Render usa una
    versión de Node incompatible.
 
@@ -91,10 +96,15 @@ usar `CORS_ORIGIN=*`, pero lo recomendable es dejar solo los orígenes reales.
 ## Verificación después de desplegar
 
 1. Abre la URL del frontend y comprueba que carga la pantalla de login.
-2. Ingresa con `prueba@administracion.com` / `Clave123` (cuenta verificada).
+2. Ingresa con `prueba@administracion.com` / `Clave123` (cuenta verificada): debe
+   entrar a las pestañas, no quedarse en el login.
 3. Verifica que el inicio muestre el resumen de personas.
 4. Entra a **Personas**, **Teléfonos** y **Redes**; crea o consulta un registro.
 5. Descarga el **reporte PDF** desde Inicio.
+6. Revisa la documentación interactiva de cada servicio:
+   - https://administracion-personas.onrender.com/api-docs
+   - https://administracion-personas-1.onrender.com/api-docs
+   - https://administracion-personas-reportes.onrender.com/api-docs
 6. Si algo falla, abre la consola del navegador:
    - Error de CORS → revisa `CORS_ORIGIN` en los tres servicios.
    - 401 → el token expiró; vuelve a iniciar sesión.
