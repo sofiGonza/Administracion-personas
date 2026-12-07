@@ -99,11 +99,13 @@ const openapi = {
     '/api/usuarios': {
       get: {
         tags: ['Personas'],
-        summary: 'Listar personas activas',
+        summary: 'Listar personas (activas e inactivas)',
+        description:
+          'Devuelve todas las personas. Las desactivadas se conservan por borrado lógico y llegan con estado 0.',
         security: bearer,
         responses: {
           200: {
-            description: 'Personas activas (vista resumen, con teléfonos y perfiles)',
+            description: 'Personas activas e inactivas (vista resumen)',
             content: {
               'application/json': {
                 schema: { type: 'array', items: { $ref: '#/components/schemas/Persona' } }

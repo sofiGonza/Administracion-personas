@@ -12,11 +12,12 @@ const PerfilSocialRepository = require('../repositories/perfilSocialRepository')
 const { crearError, registrarError } = require('../utils/helpers');
 
 class PersonaService {
-  // Lista las personas activas, sin cargar sus relaciones (vista resumen).
-  // Regla de negocio: los listados muestran solo las activas.
+  // Lista todas las personas, activas e inactivas, sin cargar sus relaciones
+  // (vista resumen). Las inactivas se conservan por el borrado logico y se
+  // muestran con su estado para poder contarlas en el resumen.
   async listar() {
     try {
-      const personas = await PersonaRepository.listarActivos();
+      const personas = await PersonaRepository.listarTodas();
       return personas;
     } catch (error) {
       registrarError('PersonaService.listar', error);
