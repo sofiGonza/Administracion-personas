@@ -14,6 +14,7 @@ import {
   View
 } from 'react-native';
 import axios from 'axios';
+import Feather from '@expo/vector-icons/Feather';
 import { useRouter } from 'expo-router';
 import { useAuth } from '../src/provides/AuthContext';
 import { mensajeDeError } from '../src/provides/apiClient';
@@ -37,6 +38,9 @@ export default function Login() {
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
+  // Mostrar u ocultar cada contraseña mientras se escribe.
+  const [verPassword, setVerPassword] = useState(false);
+  const [verConfirmar, setVerConfirmar] = useState(false);
 
   // Si ya hay una sesión guardada (o el login acaba de completarse), salimos del
   // login y entramos a las pestañas. Sin esto la app se quedaba en esta pantalla.
@@ -265,24 +269,57 @@ export default function Login() {
               />
 
               <Text style={styles.etiqueta}>Contraseña</Text>
-              <TextInput
-                style={styles.input}
-                value={password}
-                onChangeText={setPassword}
-                placeholder="Mínimo 8, con mayúscula y número"
-                placeholderTextColor={colores.textoSuave}
-                secureTextEntry
-              />
+              <View style={styles.campoPassword}>
+                <TextInput
+                  style={[styles.input, styles.inputPassword]}
+                  value={password}
+                  onChangeText={setPassword}
+                  placeholder="Mínimo 8, con mayúscula y número"
+                  placeholderTextColor={colores.textoSuave}
+                  secureTextEntry={!verPassword}
+                  autoCapitalize="none"
+                />
+                <Pressable
+                  style={styles.botonOjo}
+                  onPress={() => setVerPassword(visible => !visible)}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={verPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                >
+                  <Feather name={verPassword ? 'eye-off' : 'eye'} size={20} color={colores.textoSuave} />
+                </Pressable>
+              </View>
 
               <Text style={styles.etiqueta}>Verificar contraseña</Text>
-              <TextInput
-                style={styles.input}
-                value={confirmar}
-                onChangeText={setConfirmar}
-                placeholder="Repite la contraseña"
-                placeholderTextColor={colores.textoSuave}
-                secureTextEntry
-              />
+              <View style={styles.campoPassword}>
+                <TextInput
+                  style={[styles.input, styles.inputPassword]}
+                  value={confirmar}
+                  onChangeText={setConfirmar}
+                  placeholder="Repite la contraseña"
+                  placeholderTextColor={colores.textoSuave}
+                  secureTextEntry={!verConfirmar}
+                  autoCapitalize="none"
+                />
+                <Pressable
+                  style={styles.botonOjo}
+                  onPress={() => setVerConfirmar(visible => !visible)}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={verConfirmar ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                >
+                  <Feather name={verConfirmar ? 'eye-off' : 'eye'} size={20} color={colores.textoSuave} />
+                </Pressable>
+              </View>
+
+              {/* Aviso en vivo: la confirmación debe ser igual a la contraseña inicial. */}
+              {confirmar ? (
+                <Text style={password === confirmar ? styles.coincideOk : styles.coincideError}>
+                  {password === confirmar
+                    ? '✓ Las contraseñas coinciden'
+                    : 'Las contraseñas aún no coinciden'}
+                </Text>
+              ) : null}
 
               {error ? <Text style={styles.error}>{error}</Text> : null}
 
@@ -394,6 +431,35 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: colores.texto,
     marginBottom: 14
+  },
+  campoPassword: {
+    position: 'relative',
+    marginBottom: 14
+  },
+  inputPassword: {
+    marginBottom: 0,
+    paddingRight: 48
+  },
+  botonOjo: {
+    position: 'absolute',
+    right: 8,
+    top: 0,
+    width: 40,
+    height: 50,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  coincideOk: {
+    color: colores.exito,
+    fontSize: 12,
+    marginTop: -4,
+    marginBottom: 10
+  },
+  coincideError: {
+    color: colores.peligro,
+    fontSize: 12,
+    marginTop: -4,
+    marginBottom: 10
   },
   inputCodigo: {
     fontSize: 22,

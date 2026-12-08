@@ -64,6 +64,15 @@ export default function Telefonos() {
     setVisible(true);
   }
 
+  // El numero solo admite digitos y un '+' al inicio: se descartan letras,
+  // espacios y cualquier otro caracter especial mientras se escribe o se pega.
+  function cambiarNumero(valor) {
+    const texto = String(valor || '');
+    const iniciaConMas = texto.trimStart().startsWith('+');
+    const soloDigitos = texto.replace(/\D/g, '');
+    setNumero((iniciaConMas ? '+' : '') + soloDigitos);
+  }
+
   function abrirEditar(tel) {
     setError('');
     setEditandoId(tel.id);
@@ -167,7 +176,7 @@ export default function Telefonos() {
 
       <ModalGenerico visible={visible} titulo={editandoId ? 'Editar teléfono' : 'Nuevo teléfono'} onClose={() => setVisible(false)}>
         <Text style={styles.etiqueta}>Número (7-15 dígitos, admite +)</Text>
-        <TextInput style={styles.input} value={numero} onChangeText={setNumero} placeholder="+573001112233" placeholderTextColor={colores.textoSuave} keyboardType="phone-pad" />
+        <TextInput style={styles.input} value={numero} onChangeText={cambiarNumero} placeholder="+573001112233" placeholderTextColor={colores.textoSuave} keyboardType="phone-pad" />
 
         <Text style={styles.etiqueta}>Tipo</Text>
         <View style={styles.filaTipos}>
