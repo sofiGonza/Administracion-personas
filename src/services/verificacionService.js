@@ -71,10 +71,10 @@ class VerificacionService {
 
       cuenta.id = await CuentaRepository.insertar(cuenta);
 
-      // PATRON OBSERVER: publicar el evento dispara el envio del correo
-      try {
-        await publicar('cuentaRegistrada', { cuenta });
-      } catch (errorEnvio) {
+      // PATRON OBSERVER: publicar el evento dispara el envio del correo.
+      // publicar devuelve los errores de los oyentes para no ocultar un fallo.
+      const erroresEnvio = await publicar('cuentaRegistrada', { cuenta });
+      if (erroresEnvio.length > 0) {
         // El registro quedo creado; el error de correo se informa sin detenerse
         return {
           cuenta,

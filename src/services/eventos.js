@@ -16,15 +16,20 @@ function suscribir(evento, funcion) {
   }
 }
 
+// Devuelve los errores de los oyentes para que el emisor pueda informar el
+// resultado real (por ejemplo, si el correo de verificacion no se pudo enviar)
+// sin que un fallo detenga el flujo principal.
 async function publicar(evento, datos) {
+  const errores = [];
   for (const funcion of oyentes[evento] || []) {
     try {
       await funcion(datos);
     } catch (error) {
-      // Un oyente que falla no detiene el flujo principal
+      errores.push(error);
       console.error(`[eventos] Oyente de ${evento} fallo: ${error.message}`);
     }
   }
+  return errores;
 }
 
 module.exports = { suscribir, publicar };
