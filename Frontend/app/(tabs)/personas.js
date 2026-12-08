@@ -7,6 +7,7 @@ import { useAuth } from '../../src/provides/AuthContext';
 import { crearCliente, mensajeDeError } from '../../src/provides/apiClient';
 import { API_GESTION } from '../../src/config';
 import { colores, espaciado, radios, tipografia } from '../../src/theme/tokens';
+import { normalizarTexto } from '../../src/utils/texto';
 import SearchBar from '../../components/common/SearchBar';
 import ModalGenerico from '../../components/modals/ModalGenerico';
 
@@ -108,14 +109,20 @@ export default function Personas() {
     }
   }
 
-  const filtradas = lista.filter(p =>
-    (p.nombreCompleto || '').toLowerCase().includes(busqueda.toLowerCase())
-  );
+  const buscado = normalizarTexto(busqueda);
+  const filtradas = lista.filter(p => {
+    if (!buscado) return true;
+    // Se busca por nombre y ciudad sin distinguir mayusculas ni tildes.
+    return (
+      normalizarTexto(p.nombreCompleto).includes(buscado) ||
+      normalizarTexto(p.ciudadDomicilio).includes(buscado)
+    );
+  });
 
   return (
     <View style={styles.pantalla}>
       <Text style={styles.titulo}>Personas</Text>
-      <SearchBar value={busqueda} onChangeText={setBusqueda} placeholder="Buscar por nombre..." />
+      <SearchBar value={busqueda} onChangeText={setBusqueda} placeholder="Buscar por nombre o ciudad..." />
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
       <FlatList

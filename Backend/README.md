@@ -207,13 +207,17 @@ El esquema `miapp://auth` está configurado en `app.json` para el regreso del OA
 
 ### EmailJS
 
-1. Crea una cuenta en emailjs.com, conecta un servicio de correo (ej. Gmail) y crea la **plantilla** con las variables:
-   - `{{to_email}}` en el campo *To Email*
-   - `{{nombre}}` y `{{codigo}}` en el cuerpo del mensaje
-   - `{{enlace}}` (opcional) para mostrar el enlace de verificación de 24 h; el backend ya envía esa variable
+1. Crea una cuenta en emailjs.com, conecta un servicio de correo (ej. Gmail) y crea la **plantilla**. El backend envía varios alias para que funcione con la plantilla que tengas:
+   - Destinatario: `{{email}}`, `{{to_email}}`, `{{correo}}`, `{{destinatario}}` o `{{to}}`
+   - Nombre: `{{nombre}}`, `{{name}}`, `{{user_name}}` o `{{to_name}}`
+   - Código: `{{codigo}}`, `{{code}}`, `{{verification_code}}` u `{{otp}}`
+   - Enlace: `{{enlace}}`, `{{link}}` o `{{verification_link}}`
+   - Cuerpo completo: `{{mensaje}}`, `{{message}}`, `{{content}}` o `{{body}}` (incluye el código y el enlace)
+   - La plantilla **debe** usar alguno de los alias de destinatario en el campo *To Email*; si ese campo queda vacío, EmailJS responde `422 The recipients address is empty`.
 2. En **Account → Security** activa las peticiones que no son de navegador (necesarias para `@emailjs/nodejs`).
 3. Copia Service ID, Template ID, Public Key y Private Key a las variables `EMAILJS_*`.
 4. El plan gratuito permite 200 envíos al mes y 1 petición por segundo; cuida la cuota.
+5. Si cambias la plantilla, conserva al menos `{{email}}` en *To Email* y `{{message}}` (o `{{codigo}}`) en el cuerpo. La respuesta del backend ahora informa el error real de EmailJS en lugar de decir siempre que el correo se envió.
 
 ### APP_REDIRECT_URL (entrega y app)
 
