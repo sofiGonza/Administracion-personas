@@ -6,6 +6,9 @@ import { useAuth } from '../../src/provides/AuthContext';
 import { crearCliente, mensajeDeError } from '../../src/provides/apiClient';
 import { API_GESTION } from '../../src/config';
 import { colores, espaciado, radios, tipografia } from '../../src/theme/tokens';
+import { normalizarTexto } from '../../src/utils/texto';
+import SearchBar from '../../components/common/SearchBar';
+import PersonaSelector from '../../components/common/PersonaSelector';
 import ModalGenerico from '../../components/modals/ModalGenerico';
 
 const TIPOS = ['Celular', 'Fijo', 'Trabajo', 'Otro'];
@@ -13,6 +16,8 @@ const TIPOS = ['Celular', 'Fijo', 'Trabajo', 'Otro'];
 export default function Telefonos() {
   const { token } = useAuth();
   const [lista, setLista] = useState([]);
+  const [personas, setPersonas] = useState([]);
+  const [busqueda, setBusqueda] = useState('');
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState('');
 
@@ -21,6 +26,7 @@ export default function Telefonos() {
   const [numero, setNumero] = useState('');
   const [tipo, setTipo] = useState('Celular');
   const [personaId, setPersonaId] = useState('');
+  const [personaTexto, setPersonaTexto] = useState('');
   const [activo, setActivo] = useState(true);
 
   const cargarDatos = useCallback(async () => {
@@ -28,8 +34,14 @@ export default function Telefonos() {
     setError('');
     try {
       const cliente = crearCliente(API_GESTION, token);
-      const respuesta = await cliente.get('/api/telefonos');
-      setLista(respuesta.data);
+      // Los telefonos solo traen personaId; se cargan las personas para mostrar
+      // el nombre y para el autocompletado del formulario.
+      const [telefonos, usuarios] = await Promise.all([
+        cliente.get('/api/telefonos'),
+        cliente.get('/api/usuarios')
+      ]);
+      setLista(telefonos.data);
+      setPersonas(usuarios.data);
     } catch (err) {
       setError(mensajeDeError(err));
     } finally {
@@ -42,25 +54,38 @@ export default function Telefonos() {
   }, [cargarDatos]);
 
   function abrirCrear() {
+    setError('');
     setEditandoId(null);
     setNumero('');
     setTipo('Celular');
     setPersonaId('');
+    setPersonaTexto('');
     setActivo(true);
     setVisible(true);
   }
 
   function abrirEditar(tel) {
+    setError('');
     setEditandoId(tel.id);
     setNumero(tel.numeroTelefono);
     setTipo(tel.tipoTelefono);
     setPersonaId(String(tel.personaId));
+    setPersonaTexto(nombreDePersona(tel.personaId));
     setActivo(tel.activo === 1);
     setVisible(true);
   }
 
+  function nombreDePersona(id) {
+    const persona = personas.find(p => String(p.id) === String(id));
+    return persona ? persona.nombreCompleto : `Persona ${id}`;
+  }
+
   async function guardar() {
     setError('');
+    if (!personaId) {
+      setError('Selecciona una persona de las sugerencias');
+      return;
+    }
     try {
       const cliente = crearCliente(API_GESTION, token);
       const datos = { numeroTelefono: numero, tipoTelefono: tipo, personaId: Number(personaId), activo: activo ? 1 : 0 };
@@ -86,13 +111,28 @@ export default function Telefonos() {
     }
   }
 
+  const filtradas = lista.filter(tel => {
+    const buscado = normalizarTexto(busqueda);
+    if (!buscado) return true;
+    return (
+      normalizarTexto(tel.numeroTelefono).includes(buscado) ||
+      normalizarTexto(tel.tipoTelefono).includes(buscado) ||
+      normalizarTexto(nombreDePersona(tel.personaId)).includes(buscado)
+    );
+  });
+
   return (
     <View style={styles.pantalla}>
       <Text style={styles.titulo}>Teléfonos</Text>
+      <SearchBar
+        value={busqueda}
+        onChangeText={setBusqueda}
+        placeholder="Buscar por número, tipo o persona..."
+      />
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
       <FlatList
-        data={lista}
+        data={filtradas}
         keyExtractor={item => String(item.id)}
         ListEmptyComponent={
           cargando ? <Text style={styles.vacio}>Cargando...</Text> : <Text style={styles.vacio}>Sin teléfonos registrados.</Text>
@@ -103,7 +143,7 @@ export default function Telefonos() {
             <View style={{ flex: 1 }}>
               <Text style={styles.numero}>{item.numeroTelefono}</Text>
               <Text style={styles.detalle}>
-                {item.tipoTelefono} · Persona {item.personaId} · {item.activo === 1 ? 'Activo' : 'Inactivo'}
+                {item.tipoTelefono} · {nombreDePersona(item.personaId)} · {item.activo === 1 ? 'Activo' : 'Inactivo'}
               </Text>
               <View style={styles.acciones}>
                 <Pressable style={({ pressed }) => [styles.chip, pressed && styles.chipPresionado]} onPress={() => abrirEditar(item)}>
@@ -142,8 +182,22 @@ export default function Telefonos() {
           ))}
         </View>
 
-        <Text style={styles.etiqueta}>ID de la persona</Text>
-        <TextInput style={styles.input} value={personaId} onChangeText={setPersonaId} keyboardType="number-pad" />
+        <Text style={styles.etiqueta}>Persona</Text>
+        <PersonaSelector
+          personas={personas}
+          value={personaId}
+          texto={personaTexto}
+          placeholder="Escribe el nombre de la persona..."
+          onChangeText={valor => {
+            setPersonaTexto(valor);
+            if (personaId) setPersonaId('');
+          }}
+          onSeleccionar={persona => {
+            setPersonaId(String(persona.id));
+            setPersonaTexto(persona.nombreCompleto || '');
+            setError('');
+          }}
+        />
 
         <Pressable style={styles.filaActivo} onPress={() => setActivo(!activo)}>
           <View style={[styles.switch, activo && styles.switchActivo]} />

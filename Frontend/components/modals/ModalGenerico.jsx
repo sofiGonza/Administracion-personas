@@ -1,6 +1,6 @@
 // Modal genérico reutilizable: cabecera con título y botón de cierre
 // (corregido respecto al ModalGenery de StoreApp: recibe children reales)
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { colores, radios, tipografia } from '../../src/theme/tokens';
 
 export default function ModalGenerico({ visible, titulo, onClose, children }) {
@@ -13,7 +13,13 @@ export default function ModalGenerico({ visible, titulo, onClose, children }) {
             <Text style={styles.cerrar}>✕</Text>
           </Pressable>
         </View>
-        <View style={styles.cuerpo}>{children}</View>
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.cuerpo}
+          keyboardShouldPersistTaps="handled"
+        >
+          {children}
+        </ScrollView>
       </View>
     </Modal>
   );
@@ -42,7 +48,11 @@ const styles = StyleSheet.create({
     color: colores.textoSuave,
     fontWeight: '700'
   },
+  scroll: {
+    flex: 1
+  },
   cuerpo: {
-    padding: 20
+    padding: 20,
+    paddingBottom: 40
   }
 });

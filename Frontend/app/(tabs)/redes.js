@@ -7,12 +7,107 @@ import { useAuth } from '../../src/provides/AuthContext';
 import { crearCliente, mensajeDeError } from '../../src/provides/apiClient';
 import { API_GESTION } from '../../src/config';
 import { colores, espaciado, radios, tipografia } from '../../src/theme/tokens';
+import { normalizarTexto } from '../../src/utils/texto';
+import SearchBar from '../../components/common/SearchBar';
+import PersonaSelector from '../../components/common/PersonaSelector';
 import ModalGenerico from '../../components/modals/ModalGenerico';
+
+// Dominios equivalentes de cada red: permiten aceptar enlaces cortos o
+// subdominios (por ejemplo m.facebook.com o fb.com) sin rechazar enlaces validos.
+const DOMINIOS_RED = {
+  facebook: ['facebook.com', 'fb.com'],
+  instagram: ['instagram.com', 'instagr.am'],
+  x: ['x.com', 'twitter.com'],
+  twitter: ['twitter.com', 'x.com'],
+  linkedin: ['linkedin.com', 'lnkd.in'],
+  tiktok: ['tiktok.com'],
+  youtube: ['youtube.com', 'youtu.be'],
+  github: ['github.com'],
+  whatsapp: ['whatsapp.com', 'wa.me'],
+  telegram: ['telegram.org', 't.me', 'telegram.me'],
+  snapchat: ['snapchat.com'],
+  pinterest: ['pinterest.com', 'pin.it'],
+  threads: ['threads.net'],
+  twitch: ['twitch.tv'],
+  discord: ['discord.com', 'discord.gg'],
+  reddit: ['reddit.com', 'redd.it']
+};
+
+const URL_BASE_RED = {
+  facebook: 'https://facebook.com',
+  instagram: 'https://instagram.com',
+  x: 'https://x.com',
+  twitter: 'https://twitter.com',
+  linkedin: 'https://linkedin.com',
+  tiktok: 'https://tiktok.com',
+  youtube: 'https://youtube.com',
+  github: 'https://github.com',
+  whatsapp: 'https://wa.me',
+  telegram: 'https://t.me',
+  snapchat: 'https://snapchat.com',
+  pinterest: 'https://pinterest.com',
+  threads: 'https://threads.net',
+  twitch: 'https://twitch.tv',
+  discord: 'https://discord.com',
+  reddit: 'https://reddit.com'
+};
+
+function dominioDe(url) {
+  try {
+    const analizada = new URL(String(url || '').trim());
+    if (!/^https?:$/.test(analizada.protocol)) return '';
+    return analizada.hostname.toLowerCase().replace(/^(www|m|mobile|web)\./, '');
+  } catch {
+    return '';
+  }
+}
+
+function mismoDominio(uno, otro) {
+  if (!uno || !otro) return false;
+  if (uno === otro || uno.endsWith(`.${otro}`) || otro.endsWith(`.${uno}`)) return true;
+  return Object.values(DOMINIOS_RED).some(grupo => grupo.includes(uno) && grupo.includes(otro));
+}
+
+// Devuelve un mensaje de error si la URL no pertenece a la red indicada.
+function validarUrlDeRed(url, red) {
+  const dominioPerfil = dominioDe(url);
+  if (!dominioPerfil) {
+    return 'La URL no es válida. Debe empezar por http:// o https://';
+  }
+
+  const dominioRed = dominioDe(red?.url);
+  if (!dominioRed) return '';
+
+  const nombreRed = normalizarTexto(red?.nombre);
+  const dominiosEsperados = DOMINIOS_RED[nombreRed];
+  const permitido = dominiosEsperados
+    ? dominiosEsperados.some(dominio => mismoDominio(dominioPerfil, dominio))
+    : mismoDominio(dominioPerfil, dominioRed);
+
+  if (!permitido) {
+    return `La URL debe pertenecer a ${red.nombre} (${dominioRed}). No se aceptan enlaces de otra red.`;
+  }
+  return '';
+}
+
+function validarNombreYUrlRed(nombre, url) {
+  if (!nombre.trim()) return 'Escribe el nombre de la red social';
+  const dominio = dominioDe(url);
+  if (!dominio) return 'La URL de la red no es válida. Debe empezar por http:// o https://';
+
+  const dominiosEsperados = DOMINIOS_RED[normalizarTexto(nombre)];
+  if (dominiosEsperados && !dominiosEsperados.some(esperado => mismoDominio(dominio, esperado))) {
+    return `La URL no corresponde a ${nombre}. Debe ser de ${dominiosEsperados[0]}.`;
+  }
+  return '';
+}
 
 export default function Redes() {
   const { token } = useAuth();
   const [redes, setRedes] = useState([]);
   const [perfiles, setPerfiles] = useState([]);
+  const [personas, setPersonas] = useState([]);
+  const [busqueda, setBusqueda] = useState('');
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState('');
 
@@ -26,6 +121,7 @@ export default function Redes() {
   const [modalPerfil, setModalPerfil] = useState(false);
   const [redPerfil, setRedPerfil] = useState(null); // red seleccionada
   const [personaIdPerfil, setPersonaIdPerfil] = useState('');
+  const [personaTextoPerfil, setPersonaTextoPerfil] = useState('');
   const [urlPerfil, setUrlPerfil] = useState('');
 
   const cargarDatos = useCallback(async () => {
@@ -33,9 +129,16 @@ export default function Redes() {
     setError('');
     try {
       const cliente = crearCliente(API_GESTION, token);
-      const [r1, r2] = await Promise.all([cliente.get('/api/redes-sociales'), cliente.get('/api/perfiles-sociales')]);
+      // Los perfiles solo traen personaId; se cargan las personas para mostrar
+      // el nombre y para el autocompletado.
+      const [r1, r2, r3] = await Promise.all([
+        cliente.get('/api/redes-sociales'),
+        cliente.get('/api/perfiles-sociales'),
+        cliente.get('/api/usuarios')
+      ]);
       setRedes(r1.data);
       setPerfiles(r2.data);
+      setPersonas(r3.data);
     } catch (err) {
       setError(mensajeDeError(err));
     } finally {
@@ -48,8 +151,38 @@ export default function Redes() {
   }, [cargarDatos]);
 
   // --- Redes ---
+  function nombreDePersona(id) {
+    const persona = personas.find(p => String(p.id) === String(id));
+    return persona ? persona.nombreCompleto : `Persona ${id}`;
+  }
+
+  function cambiarNombreRed(valor) {
+    setNombreRed(valor);
+    // Al crear una red conocida se propone su URL base; el usuario puede editarla.
+    if (!editandoRedId) {
+      const base = URL_BASE_RED[normalizarTexto(valor)];
+      if (base && !urlRed) setUrlRed(base);
+    }
+  }
+
+  function abrirPerfil(red) {
+    setError('');
+    setRedPerfil(red);
+    setPersonaIdPerfil('');
+    setPersonaTextoPerfil('');
+    // La URL se precarga con la base de la red seleccionada.
+    setUrlPerfil(red.url || '');
+    setModalPerfil(true);
+  }
+
   async function guardarRed() {
     setError('');
+    const errorUrl = validarNombreYUrlRed(nombreRed, urlRed);
+    if (errorUrl) {
+      setError(errorUrl);
+      return;
+    }
+
     try {
       const cliente = crearCliente(API_GESTION, token);
       if (editandoRedId) {
@@ -79,15 +212,28 @@ export default function Redes() {
   // --- Perfiles ---
   async function guardarPerfil() {
     setError('');
+    if (!redPerfil) return;
+    if (!personaIdPerfil) {
+      setError('Selecciona una persona de las sugerencias');
+      return;
+    }
+
+    const errorUrl = validarUrlDeRed(urlPerfil, redPerfil);
+    if (errorUrl) {
+      setError(errorUrl);
+      return;
+    }
+
     try {
       const cliente = crearCliente(API_GESTION, token);
       await cliente.post('/api/perfiles-sociales', {
         redSocialId: redPerfil.id,
         personaId: Number(personaIdPerfil),
-        urlPerfil
+        urlPerfil: urlPerfil.trim()
       });
       setModalPerfil(false);
       setPersonaIdPerfil('');
+      setPersonaTextoPerfil('');
       setUrlPerfil('');
       cargarDatos();
     } catch (err) {
@@ -107,13 +253,35 @@ export default function Redes() {
     }
   }
 
+  const buscado = normalizarTexto(busqueda);
+  const redesFiltradas = redes.filter(red => {
+    if (!buscado) return true;
+    return (
+      normalizarTexto(red.nombre).includes(buscado) ||
+      normalizarTexto(red.url).includes(buscado)
+    );
+  });
+  const perfilesFiltrados = perfiles.filter(perfil => {
+    if (!buscado) return true;
+    return (
+      normalizarTexto(perfil.nombreRed).includes(buscado) ||
+      normalizarTexto(nombreDePersona(perfil.personaId)).includes(buscado) ||
+      normalizarTexto(perfil.urlPerfil).includes(buscado)
+    );
+  });
+
   return (
     <ScrollView style={styles.pantalla} contentContainerStyle={{ paddingBottom: 40 }}>
       <Text style={styles.titulo}>Redes sociales</Text>
+      <SearchBar
+        value={busqueda}
+        onChangeText={setBusqueda}
+        placeholder="Buscar redes o perfiles..."
+      />
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
       {/* Catálogo de redes */}
-      {redes.map(red => (
+      {redesFiltradas.map(red => (
         <View key={String(red.id)} style={styles.card}>
           <View style={[styles.linea, { backgroundColor: colores.acento }]} />
           <View style={{ flex: 1 }}>
@@ -122,10 +290,7 @@ export default function Redes() {
             <View style={styles.acciones}>
               <Pressable
                 style={({ pressed }) => [styles.chip, pressed && styles.chipPresionado]}
-                onPress={() => {
-                  setRedPerfil(red);
-                  setModalPerfil(true);
-                }}
+                onPress={() => abrirPerfil(red)}
               >
                 <Text style={[styles.textoChip, { color: colores.primario }]}>+ Perfil</Text>
               </Pressable>
@@ -143,6 +308,7 @@ export default function Redes() {
       <Pressable
         style={({ pressed }) => [styles.botonSecundario, pressed && styles.presionado]}
         onPress={() => {
+          setError('');
           setEditandoRedId(null);
           setNombreRed('');
           setUrlRed('');
@@ -154,11 +320,11 @@ export default function Redes() {
 
       {/* Perfiles sociales */}
       <Text style={[styles.titulo, { marginTop: 24, fontSize: 18 }]}>Perfiles sociales</Text>
-      {perfiles.map(p => (
+      {perfilesFiltrados.map(p => (
         <View key={`${p.redSocialId}-${p.personaId}`} style={styles.card}>
           <View style={[styles.linea, { backgroundColor: colores.primario }]} />
           <View style={{ flex: 1 }}>
-            <Text style={styles.nombre}>{p.nombreRed || `Red ${p.redSocialId}`} — Persona {p.personaId}</Text>
+            <Text style={styles.nombre}>{p.nombreRed || `Red ${p.redSocialId}`} — {nombreDePersona(p.personaId)}</Text>
             <Text style={styles.detalle} numberOfLines={1}>{p.urlPerfil}</Text>
             <View style={styles.acciones}>
               <Pressable
@@ -175,9 +341,10 @@ export default function Redes() {
       {/* Modal red social */}
       <ModalGenerico visible={modalRed} titulo={editandoRedId ? 'Editar red' : 'Nueva red social'} onClose={() => setModalRed(false)}>
         <Text style={styles.etiqueta}>Nombre</Text>
-        <TextInput style={styles.input} value={nombreRed} onChangeText={setNombreRed} />
+        <TextInput style={styles.input} value={nombreRed} onChangeText={cambiarNombreRed} placeholder="Instagram" placeholderTextColor={colores.textoSuave} autoCapitalize="words" />
         <Text style={styles.etiqueta}>URL del sitio</Text>
         <TextInput style={styles.input} value={urlRed} onChangeText={setUrlRed} placeholder="https://..." placeholderTextColor={colores.textoSuave} autoCapitalize="none" />
+        {error ? <Text style={styles.error}>{error}</Text> : null}
         <Pressable style={({ pressed }) => [styles.botonGuardar, pressed && styles.presionado]} onPress={guardarRed}>
           <Text style={styles.textoBoton}>Guardar</Text>
         </Pressable>
@@ -185,10 +352,37 @@ export default function Redes() {
 
       {/* Modal perfil social */}
       <ModalGenerico visible={modalPerfil} titulo={`Nuevo perfil en ${redPerfil?.nombre || ''}`} onClose={() => setModalPerfil(false)}>
-        <Text style={styles.etiqueta}>ID de la persona</Text>
-        <TextInput style={styles.input} value={personaIdPerfil} onChangeText={setPersonaIdPerfil} keyboardType="number-pad" />
+        <Text style={styles.etiqueta}>Persona</Text>
+        <PersonaSelector
+          personas={personas}
+          value={personaIdPerfil}
+          texto={personaTextoPerfil}
+          placeholder="Escribe el nombre de la persona..."
+          onChangeText={valor => {
+            setPersonaTextoPerfil(valor);
+            if (personaIdPerfil) setPersonaIdPerfil('');
+          }}
+          onSeleccionar={persona => {
+            setPersonaIdPerfil(String(persona.id));
+            setPersonaTextoPerfil(persona.nombreCompleto || '');
+            setError('');
+          }}
+        />
         <Text style={styles.etiqueta}>URL del perfil</Text>
-        <TextInput style={styles.input} value={urlPerfil} onChangeText={setUrlPerfil} placeholder="https://..." placeholderTextColor={colores.textoSuave} autoCapitalize="none" />
+        <TextInput
+          style={styles.input}
+          value={urlPerfil}
+          onChangeText={setUrlPerfil}
+          placeholder={redPerfil?.url || 'https://...'}
+          placeholderTextColor={colores.textoSuave}
+          autoCapitalize="none"
+        />
+        <Text style={styles.ayuda}>
+          {redPerfil?.url
+            ? `Debe empezar por ${redPerfil.url} o pertenecer a ${redPerfil.nombre}.`
+            : 'Escribe la URL completa del perfil.'}
+        </Text>
+        {error ? <Text style={styles.error}>{error}</Text> : null}
         <Pressable style={({ pressed }) => [styles.botonGuardar, pressed && styles.presionado]} onPress={guardarPerfil}>
           <Text style={styles.textoBoton}>Guardar</Text>
         </Pressable>
@@ -237,6 +431,11 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colores.textoSuave,
     marginTop: 2
+  },
+  ayuda: {
+    fontSize: 11,
+    color: colores.textoSuave,
+    marginTop: 6
   },
   acciones: {
     flexDirection: 'row',
