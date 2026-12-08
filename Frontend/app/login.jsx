@@ -301,6 +301,7 @@ export default function Login() {
               <Text style={styles.tituloForm}>Verifica tu correo</Text>
               <Text style={styles.textoAyuda}>
                 Enviamos un código de 6 dígitos a {correo.trim() || 'tu correo'}. Escríbelo para activar tu cuenta.
+                {' '}Si no llega, revisa Spam o Promociones y pulsa Reenviar código.
               </Text>
 
               <Text style={styles.etiqueta}>Código de verificación</Text>
