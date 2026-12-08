@@ -53,13 +53,13 @@ const URL_BASE_RED = {
 };
 
 function dominioDe(url) {
-  try {
-    const analizada = new URL(String(url || '').trim());
-    if (!/^https?:$/.test(analizada.protocol)) return '';
-    return analizada.hostname.toLowerCase().replace(/^(www|m|mobile|web)\./, '');
-  } catch {
-    return '';
-  }
+  // Se evita new URL para que funcione igual en React Native y en web.
+  const coincidencia = String(url || '').trim().match(/^https?:\/\/([^/?#]+)/i);
+  if (!coincidencia) return '';
+  return coincidencia[1]
+    .toLowerCase()
+    .replace(/:\d+$/, '')
+    .replace(/^(www|m|mobile|web)\./, '');
 }
 
 function mismoDominio(uno, otro) {
