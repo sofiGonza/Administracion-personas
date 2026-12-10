@@ -1,5 +1,9 @@
 node_modules/
 .expo/
+# Carpetas nativas generadas por `expo prebuild` (EAS Build las crea solo)
+android/
+ios/
+.apk-check/
 .env
 .env.local
 .env.production

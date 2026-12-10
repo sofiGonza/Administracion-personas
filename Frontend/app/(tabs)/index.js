@@ -4,8 +4,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../../src/provides/AuthContext';
 import { crearCliente, mensajeDeError } from '../../src/provides/apiClient';
-import { API_GESTION, API_REPORTES } from '../../src/config';
+import { API_GESTION } from '../../src/config';
 import { colores, espaciado, radios, tipografia } from '../../src/theme/tokens';
+import { descargarReportePdf } from '../../src/utils/reportePdf';
 import { IconSalir } from '../../components/utls/icons';
 
 export default function Inicio() {
@@ -13,6 +14,7 @@ export default function Inicio() {
   const [personas, setPersonas] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
+  const [mensaje, setMensaje] = useState('');
   const [descargando, setDescargando] = useState(false);
 
   const cargarDatos = useCallback(async () => {
@@ -36,16 +38,10 @@ export default function Inicio() {
   async function descargarReporte() {
     setDescargando(true);
     setError('');
+    setMensaje('');
     try {
-      const cliente = crearCliente(API_REPORTES, token);
-      const respuesta = await cliente.get('/api/reportes/personas', { responseType: 'blob' });
-      // En web se descarga directamente; en móvil se guardaría con expo-file-system
-      const url = window.URL.createObjectURL(new Blob([respuesta.data], { type: 'application/pdf' }));
-      const enlace = document.createElement('a');
-      enlace.href = url;
-      enlace.download = 'reporte_personas.pdf';
-      enlace.click();
-      window.URL.revokeObjectURL(url);
+      // La utilidad descarga en web y abre el menú de guardar/compartir en Android.
+      setMensaje(await descargarReportePdf(token));
     } catch (err) {
       setError(mensajeDeError(err));
     } finally {
@@ -92,6 +88,7 @@ export default function Inicio() {
         )}
       </Pressable>
 
+      {mensaje ? <Text style={styles.mensaje}>{mensaje}</Text> : null}
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
       {/* Listado compacto */}
@@ -195,6 +192,11 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontWeight: '700',
     fontSize: 15
+  },
+  mensaje: {
+    color: colores.exito,
+    fontSize: 13,
+    marginBottom: 10
   },
   error: {
     color: colores.peligro,

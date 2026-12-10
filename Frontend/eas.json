@@ -1,0 +1,25 @@
+{
+  "cli": {
+    "version": ">= 16.0.0",
+    "appVersionSource": "local"
+  },
+  "build": {
+    "preview": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_AUTH_URL_PROD": "https://administracion-personas.onrender.com",
+        "EXPO_PUBLIC_API_GESTION_URL_PROD": "https://administracion-personas-1.onrender.com",
+        "EXPO_PUBLIC_API_REPORTES_URL_PROD": "https://administracion-personas-reportes.onrender.com"
+      }
+    },
+    "production": {
+      "autoIncrement": true
+    }
+  },
+  "submit": {
+    "production": {}
+  }
+}

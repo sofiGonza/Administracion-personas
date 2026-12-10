@@ -126,6 +126,34 @@ usar `CORS_ORIGIN=*`, pero lo recomendable es dejar solo los orígenes reales.
    - 401 → el token expiró; vuelve a iniciar sesión.
    - 503 en el PDF → abre primero la URL de gestión y reintenta.
 
+## APK para Android
+
+El repositorio incluye el workflow `.github/workflows/build-android-apk.yml`.
+Cada vez que se hace `push` a `main` con cambios en `Frontend/`, GitHub compila
+el APK en la nube (no hace falta Android Studio, Java ni cuenta de Expo) y lo
+publica como descarga directa.
+
+- Descarga del APK:
+  https://github.com/sofiGonza/Administracion-personas/releases/download/apk-latest/app-release.apk
+- Historial de compilaciones:
+  https://github.com/sofiGonza/Administracion-personas/actions/workflows/build-android-apk.yml
+
+Para instalarlo en el teléfono: abre el enlace desde el celular, descarga
+`app-release.apk` y permite "instalar apps de origen desconocido" cuando Android
+lo pregunte.
+
+Notas:
+
+- El APK usa las URLs de Render automáticamente; no depende del `.env` local.
+- Está firmado con la clave de depuración de Android, así que sirve para uso
+  interno o pruebas, no para publicarlo en Google Play.
+- En el APK el ingreso con **correo y contraseña** funciona. El botón de Google
+  todavía regresa al frontend web, porque `APP_REDIRECT_URL` apunta a la web;
+  para habilitarlo en el APK hay que permitir el enlace `miapp://auth` en el
+  backend de autenticación.
+- Para compilar manualmente sin GitHub, se puede usar EAS Build con
+  `npm run build:apk` (requiere una cuenta gratuita de Expo).
+
 ## Nota sobre Google
 
 El botón **Continuar con Google** inicia el flujo OAuth del backend. Para que al

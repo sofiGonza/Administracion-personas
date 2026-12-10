@@ -3,9 +3,9 @@
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../../src/provides/AuthContext';
-import { crearCliente, mensajeDeError } from '../../src/provides/apiClient';
-import { API_REPORTES } from '../../src/config';
+import { mensajeDeError } from '../../src/provides/apiClient';
 import { colores, espaciado, radios, tipografia } from '../../src/theme/tokens';
+import { descargarReportePdf } from '../../src/utils/reportePdf';
 import { IconReporte } from '../../components/utls/icons';
 
 export default function Reporte() {
@@ -19,17 +19,9 @@ export default function Reporte() {
     setError('');
     setMensaje('');
     try {
-      const cliente = crearCliente(API_REPORTES, token);
-      const respuesta = await cliente.get('/api/reportes/personas', { responseType: 'blob' });
-
-      // En web (expo start --web) se descarga directamente:
-      const url = window.URL.createObjectURL(new Blob([respuesta.data], { type: 'application/pdf' }));
-      const enlace = document.createElement('a');
-      enlace.href = url;
-      enlace.download = 'reporte_personas.pdf';
-      enlace.click();
-      window.URL.revokeObjectURL(url);
-      setMensaje('Reporte descargado correctamente.');
+      // En web se descarga directamente; en Android se abre el menú del sistema
+      // para guardar o compartir el PDF.
+      setMensaje(await descargarReportePdf(token));
     } catch (err) {
       setError(mensajeDeError(err));
     } finally {
