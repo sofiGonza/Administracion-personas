@@ -1,8 +1,10 @@
 name: APK Android
 
 # Compila un APK instalable en la nube de GitHub (no requiere Android Studio,
-# ni Java, ni una cuenta de Expo en tu PC) y lo publica como descarga directa.
+# Java ni una cuenta de Expo en tu PC) y lo publica como descarga directa.
 on:
+  # Se puede lanzar a mano desde la pestaña Actions o automáticamente al
+  # actualizar el frontend en main.
   workflow_dispatch:
   push:
     branches: [main]
