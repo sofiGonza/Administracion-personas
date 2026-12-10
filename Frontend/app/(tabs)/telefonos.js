@@ -174,7 +174,19 @@ export default function Telefonos() {
         <Text style={styles.textoFlotante}>+</Text>
       </Pressable>
 
-      <ModalGenerico visible={visible} titulo={editandoId ? 'Editar teléfono' : 'Nuevo teléfono'} onClose={() => setVisible(false)}>
+      <ModalGenerico
+        visible={visible}
+        titulo={editandoId ? 'Editar teléfono' : 'Nuevo teléfono'}
+        onClose={() => setVisible(false)}
+        footer={
+          <>
+            {error ? <Text style={styles.error}>{error}</Text> : null}
+            <Pressable style={({ pressed }) => [styles.botonGuardar, pressed && styles.presionado]} onPress={guardar}>
+              <Text style={styles.textoBoton}>Guardar</Text>
+            </Pressable>
+          </>
+        }
+      >
         <Text style={styles.etiqueta}>Número (7-15 dígitos, admite +)</Text>
         <TextInput style={styles.input} value={numero} onChangeText={cambiarNumero} placeholder="+573001112233" placeholderTextColor={colores.textoSuave} keyboardType="phone-pad" />
 
@@ -211,11 +223,6 @@ export default function Telefonos() {
         <Pressable style={styles.filaActivo} onPress={() => setActivo(!activo)}>
           <View style={[styles.switch, activo && styles.switchActivo]} />
           <Text style={styles.textoActivo}>{activo ? 'Activo' : 'Inactivo'}</Text>
-        </Pressable>
-
-        {error ? <Text style={styles.error}>{error}</Text> : null}
-        <Pressable style={({ pressed }) => [styles.botonGuardar, pressed && styles.presionado]} onPress={guardar}>
-          <Text style={styles.textoBoton}>Guardar</Text>
         </Pressable>
       </ModalGenerico>
     </View>

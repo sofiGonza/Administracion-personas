@@ -178,7 +178,19 @@ export default function Personas() {
         <Text style={styles.textoFlotante}>+</Text>
       </Pressable>
 
-      <ModalGenerico visible={visible} titulo={editandoId ? 'Editar persona' : 'Nueva persona'} onClose={() => setVisible(false)}>
+      <ModalGenerico
+        visible={visible}
+        titulo={editandoId ? 'Editar persona' : 'Nueva persona'}
+        onClose={() => setVisible(false)}
+        footer={
+          <>
+            {error ? <Text style={styles.error}>{error}</Text> : null}
+            <Pressable style={({ pressed }) => [styles.botonGuardar, pressed && styles.presionado]} onPress={guardar}>
+              <Text style={styles.textoBoton}>Guardar</Text>
+            </Pressable>
+          </>
+        }
+      >
         <Text style={styles.etiqueta}>Primer nombre</Text>
         <TextInput style={styles.input} value={primerNombre} onChangeText={setPrimerNombre} />
         <Text style={styles.etiqueta}>Segundo nombre</Text>
@@ -191,10 +203,6 @@ export default function Personas() {
         <TextInput style={styles.input} value={fechaNacimiento} onChangeText={setFechaNacimiento} placeholder="1990-04-15" placeholderTextColor={colores.textoSuave} />
         <Text style={styles.etiqueta}>Ciudad de domicilio</Text>
         <TextInput style={styles.input} value={ciudad} onChangeText={setCiudad} />
-        {error ? <Text style={styles.error}>{error}</Text> : null}
-        <Pressable style={({ pressed }) => [styles.botonGuardar, pressed && styles.presionado]} onPress={guardar}>
-          <Text style={styles.textoBoton}>Guardar</Text>
-        </Pressable>
       </ModalGenerico>
     </View>
   );

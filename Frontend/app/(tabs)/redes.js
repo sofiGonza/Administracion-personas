@@ -339,19 +339,39 @@ export default function Redes() {
       ))}
 
       {/* Modal red social */}
-      <ModalGenerico visible={modalRed} titulo={editandoRedId ? 'Editar red' : 'Nueva red social'} onClose={() => setModalRed(false)}>
+      <ModalGenerico
+        visible={modalRed}
+        titulo={editandoRedId ? 'Editar red' : 'Nueva red social'}
+        onClose={() => setModalRed(false)}
+        footer={
+          <>
+            {error ? <Text style={styles.error}>{error}</Text> : null}
+            <Pressable style={({ pressed }) => [styles.botonGuardar, pressed && styles.presionado]} onPress={guardarRed}>
+              <Text style={styles.textoBoton}>Guardar</Text>
+            </Pressable>
+          </>
+        }
+      >
         <Text style={styles.etiqueta}>Nombre</Text>
         <TextInput style={styles.input} value={nombreRed} onChangeText={cambiarNombreRed} placeholder="Instagram" placeholderTextColor={colores.textoSuave} autoCapitalize="words" />
         <Text style={styles.etiqueta}>URL del sitio</Text>
         <TextInput style={styles.input} value={urlRed} onChangeText={setUrlRed} placeholder="https://..." placeholderTextColor={colores.textoSuave} autoCapitalize="none" />
-        {error ? <Text style={styles.error}>{error}</Text> : null}
-        <Pressable style={({ pressed }) => [styles.botonGuardar, pressed && styles.presionado]} onPress={guardarRed}>
-          <Text style={styles.textoBoton}>Guardar</Text>
-        </Pressable>
       </ModalGenerico>
 
       {/* Modal perfil social */}
-      <ModalGenerico visible={modalPerfil} titulo={`Nuevo perfil en ${redPerfil?.nombre || ''}`} onClose={() => setModalPerfil(false)}>
+      <ModalGenerico
+        visible={modalPerfil}
+        titulo={`Nuevo perfil en ${redPerfil?.nombre || ''}`}
+        onClose={() => setModalPerfil(false)}
+        footer={
+          <>
+            {error ? <Text style={styles.error}>{error}</Text> : null}
+            <Pressable style={({ pressed }) => [styles.botonGuardar, pressed && styles.presionado]} onPress={guardarPerfil}>
+              <Text style={styles.textoBoton}>Guardar</Text>
+            </Pressable>
+          </>
+        }
+      >
         <Text style={styles.etiqueta}>Persona</Text>
         <PersonaSelector
           personas={personas}
@@ -382,10 +402,6 @@ export default function Redes() {
             ? `Debe empezar por ${redPerfil.url} o pertenecer a ${redPerfil.nombre}.`
             : 'Escribe la URL completa del perfil.'}
         </Text>
-        {error ? <Text style={styles.error}>{error}</Text> : null}
-        <Pressable style={({ pressed }) => [styles.botonGuardar, pressed && styles.presionado]} onPress={guardarPerfil}>
-          <Text style={styles.textoBoton}>Guardar</Text>
-        </Pressable>
       </ModalGenerico>
     </ScrollView>
   );

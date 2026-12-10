@@ -15,6 +15,12 @@ on:
 permissions:
   contents: write
 
+# Una sola compilación a la vez: si llega un push nuevo mientras otra está en
+# curso, se cancela la anterior para que el APK publicado sea siempre el último.
+concurrency:
+  group: apk-android
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
