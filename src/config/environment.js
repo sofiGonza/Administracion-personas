@@ -35,6 +35,16 @@ function urlRedireccionApp() {
   return (process.env.FRONTEND_URL || 'https://administracion-personas-frontend.onrender.com').replace(/\/+$/, '');
 }
 
+// Enlace profundo de la app movil. Solo se usa cuando el cliente lo pide
+// explicitamente con ?redirect=... y coincide exactamente con este valor;
+// asi el backend nunca redirige a una URL arbitraria (redirect abierto).
+function urlRedireccionNativa() {
+  const configurada = (process.env.APP_REDIRECT_URL_NATIVE || '').trim();
+  // miapp://login cae en la pantalla de ingreso (ruta existente). El codigo
+  // ?codigo=... llega como parametro y la app lo canjea por el JWT.
+  return configurada || 'miapp://login';
+}
+
 const environment = {
   db: {
     url: process.env.DATABASE_URL || '',
@@ -62,6 +72,7 @@ const environment = {
   // Render la inyecta automaticamente como RENDER_EXTERNAL_URL.
   authPublicUrl: (process.env.AUTH_PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || 'http://localhost:3001').replace(/\/+$/, ''),
   appRedirectUrl: urlRedireccionApp(),
+  appRedirectUrlNative: urlRedireccionNativa(),
   cors: {
     origin: origenesPermitidos()
   }

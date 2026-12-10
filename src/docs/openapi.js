@@ -252,7 +252,17 @@ const openapi = {
       get: {
         tags: ['OAuth'],
         summary: 'Iniciar el flujo de Google OAuth 2.0',
-        description: 'Redirige al proveedor de Google.',
+        description:
+          'Redirige al proveedor de Google. Si se envia redirect=miapp://login, al terminar vuelve al enlace profundo de la app movil; si se omite, vuelve al frontend web.',
+        parameters: [
+          {
+            name: 'redirect',
+            in: 'query',
+            required: false,
+            description: 'Enlace profundo de la app movil (miapp://login).',
+            schema: { type: 'string' }
+          }
+        ],
         responses: {
           302: { description: 'Redirección a Google' }
         }

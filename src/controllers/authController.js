@@ -88,7 +88,11 @@ async function perfil(req, res, next) {
 function iniciarOAuth(req, res, next, proveedor) {
   (async () => {
     try {
-      const url = await oauthService.iniciar(proveedor);
+      // Destino opcional: la app movil pide volver a su enlace profundo. Se
+      // compara con el valor configurado para no aceptar redirects arbitrarios.
+      const solicitado = String(req.query.redirect || '').trim();
+      const destino = solicitado && solicitado === environment.appRedirectUrlNative ? 'nativo' : 'web';
+      const url = await oauthService.iniciar(proveedor, destino);
       return res.redirect(url);
     } catch (error) {
       next(error);

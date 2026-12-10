@@ -4,8 +4,9 @@
 //  2. El proveedor regresa a /callback con code y state; se comprueba el state
 //  3. Se intercambia el code por el perfil (Strategy + Adapter)
 //  4. Se crea o vincula la cuenta (una sola cuenta por correo)
-//  5. Se redirige a APP_REDIRECT_URL con un codigo de un solo uso (vence en 5
-//     minutos, guardado como hash). El JWT NUNCA viaja en la URL.
+//  5. Se redirige al frontend web (APP_REDIRECT_URL) o al enlace profundo de la
+//     app (APP_REDIRECT_URL_NATIVE) con un codigo de un solo uso que vence en 5
+//     minutos y se guarda como hash. El JWT NUNCA viaja en la URL.
 //  6. POST /api/auth/oauth/token intercambia ese codigo por el JWT.
 const OAuthRepository = require('../repositories/oauthRepository');
 const IdentidadOAuthRepository = require('../repositories/identidadOAuthRepository');
@@ -16,17 +17,23 @@ const { crearError, registrarError } = require('../utils/helpers');
 const { VENCIMIENTOS } = require('../utils/constants');
 const environment = require('../config/environment');
 
+// El destino (web o app movil) viaja dentro del state, que ya se guarda en la
+// base de datos. Como el callback exige que el state coincida exactamente con
+// la fila guardada, nadie puede alterar el destino sin invalidar el flujo.
+const SUFIJO_DESTINO_NATIVO = '.n';
+
 class OAuthService {
   // Paso 1: URL de autorizacion del proveedor (con state aleatorio persistido)
-  async iniciar(proveedor) {
+  async iniciar(proveedor, destino = 'web') {
     try {
       const estrategia = crearEstrategia(proveedor);
 
       const state = generarTokenAleatorio(24);
+      const stateConDestino = destino === 'nativo' ? `${state}${SUFIJO_DESTINO_NATIVO}` : state;
       const expiraEn = new Date(Date.now() + VENCIMIENTOS.STATE_MINUTOS * 60 * 1000);
-      await OAuthRepository.guardarState(state, estrategia.proveedor, expiraEn);
+      await OAuthRepository.guardarState(stateConDestino, estrategia.proveedor, expiraEn);
 
-      return estrategia.construirUrlAutorizacion(state);
+      return estrategia.construirUrlAutorizacion(stateConDestino);
     } catch (error) {
       registrarError('OAuthService.iniciar', error);
       throw error;
@@ -53,6 +60,9 @@ class OAuthService {
         throw crearError('El state recibido vencio. Vuelva a iniciar el ingreso', 400);
       }
 
+      // El destino se recupera del state ya validado contra la base de datos.
+      const esNativo = String(state).endsWith(SUFIJO_DESTINO_NATIVO);
+
       const estrategia = crearEstrategia(proveedor);
       const perfil = await estrategia.obtenerPerfil(code);
 
@@ -78,8 +88,10 @@ class OAuthService {
       const expiraEn = new Date(Date.now() + VENCIMIENTOS.CODIGO_OAUTH_MINUTOS * 60 * 1000);
       await OAuthRepository.guardarCodigoOAuth(hashSha256(codigoApp), cuenta.id, expiraEn);
 
-      // Redirige a APP_REDIRECT_URL con el codigo. El JWT nunca viaja en la URL.
-      const destino = new URL(environment.appRedirectUrl);
+      // Redirige al frontend web o al enlace profundo de la app con el codigo.
+      // El JWT nunca viaja en la URL.
+      const base = esNativo ? environment.appRedirectUrlNative : environment.appRedirectUrl;
+      const destino = new URL(base);
       destino.searchParams.set('codigo', codigoApp);
       return destino.toString();
     } catch (error) {
