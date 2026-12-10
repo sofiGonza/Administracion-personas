@@ -4,6 +4,8 @@ node_modules/
 android/
 ios/
 .apk-check/
+.expo-check-web/
+.expo-check-android/
 .env
 .env.local
 .env.production

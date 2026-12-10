@@ -33,5 +33,6 @@ export const STORAGE_KEYS = {
   token: '@administracion/token'
 };
 
-// Enlace profundo configurado en APP_REDIRECT_URL del backend para la revisión
-export const APP_SCHEME = 'miapp://auth';
+// Enlace profundo de la app: cae en la pantalla de login, que canjea el
+// ?codigo=... que devuelve el backend tras el ingreso con Google.
+export const APP_SCHEME = 'miapp://login';

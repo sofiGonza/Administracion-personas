@@ -15,17 +15,18 @@ import {
 } from 'react-native';
 import axios from 'axios';
 import Feather from '@expo/vector-icons/Feather';
+import * as WebBrowser from 'expo-web-browser';
 import { useRouter } from 'expo-router';
 import { useAuth } from '../src/provides/AuthContext';
 import { mensajeDeError } from '../src/provides/apiClient';
-import { API_AUTH } from '../src/config';
+import { API_AUTH, APP_SCHEME } from '../src/config';
 import { colores, radios, tipografia } from '../src/theme/tokens';
 
 // Regla del backend: mínimo 8 caracteres, una mayúscula, una minúscula y un número.
 const PASSWORD_SEGURA = /^(?=.*[A-Z])(?=.*[a-z])(?=.*\d).{8,}$/;
 
 export default function Login() {
-  const { iniciarSesion, isSession, errorOAuth, limpiarErrorOAuth } = useAuth();
+  const { iniciarSesion, isSession, errorOAuth, limpiarErrorOAuth, procesarUrlOAuth } = useAuth();
   const router = useRouter();
   // 'login' = iniciar sesión | 'registro' = crear cuenta | 'verificar' = código
   const [modo, setModo] = useState('login');
@@ -168,13 +169,28 @@ export default function Login() {
 
   // Ingreso OAuth con Google: en web se navega en la misma pestaña y el callback
   // vuelve al frontend con ?codigo=..., que AuthContext canjea por el JWT.
-  // En móvil se abre el navegador y se regresa por el enlace profundo de la app.
-  function ingresoGoogle() {
+  // En móvil se abre una pestaña segura que se cierra sola al volver al enlace
+  // profundo miapp://login?codigo=... . Si el sistema no la soporta, se abre el
+  // navegador externo y AuthContext recibe el enlace por Linking.
+  async function ingresoGoogle() {
     limpiarErrorOAuth();
-    const url = `${API_AUTH}/api/auth/google`;
     if (Platform.OS === 'web' && typeof window !== 'undefined') {
-      window.location.assign(url);
+      window.location.assign(`${API_AUTH}/api/auth/google`);
       return;
+    }
+
+    const url = `${API_AUTH}/api/auth/google?redirect=${encodeURIComponent(APP_SCHEME)}`;
+    try {
+      const resultado = await WebBrowser.openAuthSessionAsync(url, APP_SCHEME);
+      if (resultado.type === 'success' && resultado.url) {
+        await procesarUrlOAuth(resultado.url);
+        return;
+      }
+      if (resultado.type === 'cancel' || resultado.type === 'dismiss') {
+        return; // La persona cerró la ventana de Google.
+      }
+    } catch {
+      // Sin pestaña segura disponible: se intenta con el navegador del sistema.
     }
     Linking.openURL(url).catch(() => setError('No fue posible abrir el navegador de inicio de sesión'));
   }

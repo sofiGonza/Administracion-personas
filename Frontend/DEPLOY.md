@@ -48,10 +48,20 @@ servicios, en `Frontend/src/config.js`.
 ## Ingreso con Google
 
 El botón **Continuar con Google** abre la selección de cuenta y, al elegir una,
-regresa al frontend con un código de un solo uso. Para que funcione en producción:
+regresa a la app con un código de un solo uso. Funciona igual en la web y en el
+APK:
+
+- **Web:** el backend redirige a `APP_REDIRECT_URL` (el frontend) con `?codigo=...`
+  y la app lo canjea por el JWT.
+- **APK:** el frontend pide `?redirect=miapp://login`; el backend solo acepta ese
+  valor exacto (lista blanca, sin redirect abierto) y devuelve el código al
+  enlace profundo de la app, que también lo canjea por el JWT.
+
+Para que funcione en producción:
 
 1. En el servicio **autenticación** de Render define:
    `APP_REDIRECT_URL=https://administracion-personas-frontend.onrender.com`
+   (opcional `APP_REDIRECT_URL_NATIVE=miapp://login`; es el valor por defecto).
 2. En Google Cloud Console, la **redirect URI** sigue siendo la del backend:
    `https://administracion-personas.onrender.com/api/auth/google/callback`
 3. El frontend canjea el código en `POST /api/auth/oauth/token` y entra a las
@@ -147,16 +157,16 @@ Notas:
 - El APK usa las URLs de Render automáticamente; no depende del `.env` local.
 - Está firmado con la clave de depuración de Android, así que sirve para uso
   interno o pruebas, no para publicarlo en Google Play.
-- En el APK el ingreso con **correo y contraseña** funciona. El botón de Google
-  todavía regresa al frontend web, porque `APP_REDIRECT_URL` apunta a la web;
-  para habilitarlo en el APK hay que permitir el enlace `miapp://auth` en el
-  backend de autenticación.
+- En el APK funcionan tanto el ingreso con **correo y contraseña** como el botón
+  de **Google**: el navegador interno vuelve al enlace `miapp://login` con el
+  código de un solo uso y la app entra a las pestañas sin salir de ella.
 - Para compilar manualmente sin GitHub, se puede usar EAS Build con
   `npm run build:apk` (requiere una cuenta gratuita de Expo).
 
 ## Nota sobre Google
 
-El botón **Continuar con Google** inicia el flujo OAuth del backend. Para que al
-terminar regrese a la app web, `APP_REDIRECT_URL` del servicio de autenticación
-debe apuntar al frontend y la app debe procesar el `codigo` de un solo uso. El
-ingreso con correo y contraseña funciona sin configuración adicional.
+El botón **Continuar con Google** inicia el flujo OAuth del backend. El backend
+devuelve un código de un solo uso a la web (`APP_REDIRECT_URL`) o al enlace
+profundo del APK (`APP_REDIRECT_URL_NATIVE=miapp://login`), y cada cliente lo
+canjea por el JWT. El ingreso con correo y contraseña funciona sin configuración
+adicional.

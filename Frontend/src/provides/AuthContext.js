@@ -1,7 +1,8 @@
 // Contexto de autenticación (misma lógica que AuthContext de StoreApp):
 // guarda la sesión en AsyncStorage y la restaura al abrir la app.
-// También completa el ingreso con Google: el backend redirige al frontend con
-// un código de un solo uso y aquí se canjea por el JWT.
+// También completa el ingreso con Google: el backend redirige al frontend web o
+// al enlace profundo de la app con un código de un solo uso, y aquí se canjea
+// por el JWT.
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Linking, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -10,17 +11,16 @@ import { API_AUTH, STORAGE_KEYS } from '../config';
 
 const AuthContext = createContext();
 
-// Lee el código ?codigo=... con el que el backend vuelve de Google.
-function leerCodigoOAuthWeb() {
-  if (Platform.OS !== 'web' || typeof window === 'undefined') return null;
-  return new URLSearchParams(window.location.search).get('codigo');
-}
-
-async function leerCodigoOAuthNativo() {
-  const url = await Linking.getInitialURL();
+// Lee el código ?codigo=... de una URL (callback web o enlace profundo nativo).
+function leerCodigoOAuthDeUrl(url) {
   if (!url) return null;
   const coincidencia = url.match(/[?&]codigo=([^&]+)/);
   return coincidencia ? decodeURIComponent(coincidencia[1]) : null;
+}
+
+function leerCodigoOAuthWeb() {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return null;
+  return new URLSearchParams(window.location.search).get('codigo');
 }
 
 // Quita el código de la barra de direcciones para que al recargar no se reutilice.
@@ -34,7 +34,10 @@ export default function AuthProvider({ children }) {
   const [isSession, setIsSession] = useState(null); // null = cargando, false = sin sesión, objeto = con sesión
   const [token, setToken] = useState(null);
   const [errorOAuth, setErrorOAuth] = useState('');
-  const oauthProcesado = useRef(false);
+  // Evita canjear dos veces el mismo código (por ejemplo, si la URL inicial y
+  // el evento de enlace profundo llegan casi al mismo tiempo).
+  const codigosProcesados = useRef(new Set());
+  const oauthEnCurso = useRef(false);
 
   const isLoginUser = async () => {
     try {
@@ -77,36 +80,77 @@ export default function AuthProvider({ children }) {
     }
   };
 
+  const limpiarErrorOAuth = () => setErrorOAuth('');
+
+  // Canjea un código de un solo uso por el JWT. Devuelve true si ya hay sesión
+  // (o si otro intento con el mismo código está en curso).
+  const canjearCodigo = async (codigo) => {
+    if (!codigo) return false;
+    if (codigosProcesados.current.has(codigo)) return oauthEnCurso.current;
+
+    codigosProcesados.current.add(codigo);
+    oauthEnCurso.current = true;
+    try {
+      const respuesta = await axios.post(`${API_AUTH}/api/auth/oauth/token`, { codigo });
+      await iniciarSesion(respuesta.data.cuenta, respuesta.data.token);
+      setErrorOAuth('');
+      return true;
+    } catch (error) {
+      oauthEnCurso.current = false;
+      setErrorOAuth(
+        error?.response?.data?.error ||
+          'No fue posible completar el ingreso con Google. Intenta de nuevo.'
+      );
+      return false;
+    }
+  };
+
+  // Canjea el ?codigo=... de una URL de retorno (web o enlace profundo).
+  // La usa el botón de Google cuando la sesión de navegador se cierra sola.
+  const procesarUrlOAuth = async (url) => {
+    const codigo = leerCodigoOAuthDeUrl(url);
+    if (!codigo) return false;
+    return canjearCodigo(codigo);
+  };
+
   // Al abrir la app: si venimos del callback de Google, canjea el código por el
-  // JWT y entra directo; si no, restaura la sesión guardada.
+  // JWT y entra directo; si no, restaura la sesión guardada. En móvil también
+  // escucha los enlaces que llegan con la app ya abierta (el caso normal cuando
+  // el navegador vuelve a la app después de elegir la cuenta de Google).
   useEffect(() => {
-    if (oauthProcesado.current) return;
-    oauthProcesado.current = true;
+    let activo = true;
 
     (async () => {
-      try {
-        const codigo = Platform.OS === 'web' ? leerCodigoOAuthWeb() : await leerCodigoOAuthNativo();
-        if (codigo) {
-          limpiarCodigoOAuthWeb();
-          const respuesta = await axios.post(`${API_AUTH}/api/auth/oauth/token`, { codigo });
-          await iniciarSesion(respuesta.data.cuenta, respuesta.data.token);
-          return;
-        }
-      } catch (error) {
-        setErrorOAuth(
-          error?.response?.data?.error ||
-            'No fue posible completar el ingreso con Google. Intenta de nuevo.'
-        );
-      }
-      await isLoginUser();
-    })();
-  }, []);
+      const codigo =
+        Platform.OS === 'web'
+          ? leerCodigoOAuthWeb()
+          : leerCodigoOAuthDeUrl(await Linking.getInitialURL());
 
-  const limpiarErrorOAuth = () => setErrorOAuth('');
+      if (codigo) {
+        limpiarCodigoOAuthWeb();
+        const entro = await canjearCodigo(codigo);
+        if (entro || oauthEnCurso.current) return;
+      }
+
+      if (activo) await isLoginUser();
+    })();
+
+    let suscripcion;
+    if (Platform.OS !== 'web') {
+      suscripcion = Linking.addEventListener('url', ({ url }) => {
+        canjearCodigo(leerCodigoOAuthDeUrl(url));
+      });
+    }
+
+    return () => {
+      activo = false;
+      if (suscripcion) suscripcion.remove();
+    };
+  }, []);
 
   return (
     <AuthContext.Provider
-      value={{ isSession, token, iniciarSesion, cerrarSesion, errorOAuth, limpiarErrorOAuth }}
+      value={{ isSession, token, iniciarSesion, cerrarSesion, errorOAuth, limpiarErrorOAuth, procesarUrlOAuth }}
     >
       {children}
     </AuthContext.Provider>
